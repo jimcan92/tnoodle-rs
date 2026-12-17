@@ -1,0 +1,11 @@
+--- a/scrambles/src/main/java/org/worldcubeassociation/tnoodle/puzzle/SkewbSolver.java	2026-12-17 12:59:30.025279606 +0800
++++ b/scrambles/src/main/java/org/worldcubeassociation/tnoodle/puzzle/SkewbSolver.java	2026-12-17 12:59:30.032279537 +0800
+@@ -278,7 +278,7 @@
+     }
+ 
+     private String solve(SkewbSolverState state, int desiredLength, boolean exactLength, boolean inverse) {
+-        Random r = new Random();
++        Random r = new Random(0x7e57L); // tnoodle-rs deterministic mode (upstream: new Random())
+         int[] sol = new int[MAX_SOLUTION_LENGTH];
+ 
+         int solutionLength = -1;

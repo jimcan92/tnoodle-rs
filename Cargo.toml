@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = ["crates/tnoodle"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+repository = ""
+authors = ["tnoodle-rs contributors", "Original TNoodle authors (see NOTICE)"]
+
+[profile.test]
+opt-level = 2          # solvers/table generation are too slow unoptimised
+
+[profile.release]
+lto = "thin"
+codegen-units = 4

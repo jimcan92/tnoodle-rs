@@ -1,0 +1,4 @@
+target/
+harness/build/
+harness/lib/*.jar
+*.swp

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Run any build/test command for tnoodle-rs through the coe-server safe-build queue
+# (memory-capped build.slice, max 3 concurrent builds). Cargo limited to 2 jobs.
+# Usage: scripts/sb cargo test -p tnoodle-core
+export PATH="$HOME/.cargo/bin:$PATH"
+export CARGO_BUILD_JOBS=2
+export SAFE_BUILD_NOTIFY="${SAFE_BUILD_NOTIFY:-0}"   # no Telegram ping per test run
+export SAFE_BUILD_PROTECT=0                          # no live build/ dir to protect here
+exec "$HOME/.local/bin/safe-build" "$@"

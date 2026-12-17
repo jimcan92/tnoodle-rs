@@ -1,0 +1,11 @@
+--- a/scrambles/src/main/java/org/worldcubeassociation/tnoodle/puzzle/PyraminxSolver.java	2026-12-17 12:59:30.000279851 +0800
++++ b/scrambles/src/main/java/org/worldcubeassociation/tnoodle/puzzle/PyraminxSolver.java	2026-12-17 12:59:30.007279782 +0800
+@@ -425,7 +425,7 @@
+     }
+ 
+     private String solve(PyraminxSolverState state, int desiredLength, boolean exactLength, boolean inverse, boolean includingTips) {
+-        Random r = new Random();
++        Random r = new Random(0x7e57L); // tnoodle-rs deterministic mode (upstream: new Random())
+         int[] solution = new int[MAX_LENGTH];
+         boolean foundSolution = false;
+ 

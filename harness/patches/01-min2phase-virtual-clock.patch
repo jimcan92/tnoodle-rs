@@ -1,0 +1,28 @@
+--- a/min2phase/src/main/java/cs/min2phase/SearchWCA.java	2026-12-17 12:59:29.972280125 +0800
++++ b/min2phase/src/main/java/cs/min2phase/SearchWCA.java	2026-12-17 12:59:29.981280037 +0800
+@@ -42,6 +42,7 @@
+ 	int[] lastMoveFilter;
+ 	boolean isAxisRestricted;
+ 	long startTime = 0;
++	long ticks = 0; // tnoodle-rs deterministic mode
+ 
+ 	@Override
+ 	public synchronized String solution(String facelets, int maxDepth, long probeMax, long probeMin, int verbose) {
+@@ -75,7 +76,7 @@
+ 			isAxisRestricted = true;
+ 		}
+ 		init();
+-		startTime = System.currentTimeMillis();
++		ticks = 0; startTime = 0; // tnoodle-rs deterministic mode: virtual clock
+ 		return super.solution(facelets, maxDepth, probeMax, probeMin, verbose);
+ 	}
+ 
+@@ -108,7 +109,7 @@
+ 	@Override
+ 	protected int initPhase2Pre() {
+ 		isRec = false;
+-		if (System.currentTimeMillis() - startTime >= (solution == null ? probeMax : probeMin)) {
++		if (++ticks - startTime >= (solution == null ? probeMax : probeMin)) { // tnoodle-rs: 1 tick per initPhase2Pre call
+ 			return 0;
+ 		}
+ 		probe = -1;

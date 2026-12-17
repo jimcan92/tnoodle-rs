@@ -1,0 +1,72 @@
+# tnoodle-rs — progress
+
+Resume here after any stop: read this file top to bottom, then `git log --oneline | head`.
+
+## Current state
+
+- **Phase:** 1 (shared core) — not started.
+- **Next step:** Phase 1, shared core (Java RNG, AlgorithmBuilder, Puzzle traits, generic solveIn).
+
+| Phase | Status | Tests |
+|-------|--------|-------|
+| 0 Setup + harness + fixtures | done | fixtures deterministic (2 runs diffed) |
+| 1 Core | todo | |
+| 2 2x2 | todo | |
+| 3 3x3 (+OH/BLD/FMC) | todo | |
+| 4 4x4 (+ni, fast) | todo | |
+| 5 5x5–7x7 (+555ni) | todo | |
+| 6 Pyraminx | todo | |
+| 7 Skewb | todo | |
+| 8 Megaminx | todo | |
+| 9 Square-1 | todo | |
+| 10 Clock | todo | |
+| 11 FTO | todo | |
+| 12 Multi-blind | todo | |
+| 13 wasm-pack build | todo | |
+| 14 SVG drawing (extra) | todo | |
+
+## Environment (coe-server)
+
+- Rust: installed user-locally with rustup (`~/.cargo`, `~/.rustup`, no sudo, PATH not modified;
+  `scripts/sb` adds `~/.cargo/bin`).
+- JDK: portable Temurin 17 unpacked at `~/.local/opt/jdk-17.0.21.1+2` (no sudo). Only the fixture
+  harness uses it. To use a system JDK instead the user can run:
+  `sudo apt-get install -y openjdk-17-jdk-headless` and set `JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64`.
+- Upstream reference checkouts (read-only, not part of this repo):
+  `~/dev/projects/tnoodle-ref/tnoodle-lib` (tag v0.20.1, adf797e) and `~/dev/projects/tnoodle-ref/tnoodle`.
+- Harness jars (`harness/lib/*.jar`, git-ignored) come from Maven Central: gwtexporter 2.5.1
+  (annotations only), slf4j-api/nop 2.0.17. Re-download commands are in the log below.
+- Every cargo/java build goes through `scripts/sb` (safe-build, build.slice, cargo `-j 2`, Telegram off).
+
+## Assumptions and decisions
+
+- A1. "TNoodle scramblers" = `tnoodle-lib` v0.20.1 (the library the TNoodle server pins).
+- A2. Licensing: project is AGPL-3.0-or-later; ported tnoodle-lib code is GPL-3.0-derived and
+  combined under GPLv3 §13 (see NOTICE). Attribution in NOTICE/README.
+- A3. Fixtures use the public seeded API: `generateSeededScramble("tnoodle-rs-<i>")` and
+  `generateSeededScrambles("tnoodle-rs-batch", 5)`. The Rust port must implement SHA1PRNG (SUN)
+  seeded before first use, and JDK `Random` method algorithms on top of it.
+- A4. OH uses the 3x3 scrambler (as in TNoodle); multi-blind = repeated `333ni` scrambles.
+- A5. FTO is in upstream's registry, so it is ported too (phase 11) though not a WCA event.
+- A6. SVG drawing is not in the requested order; it is an extra phase after wasm. Fixtures already
+  contain 3 SVGs per puzzle.
+- A8. Upstream is not fully deterministic for seeded scrambles: (a) min2phase `SearchWCA` stops on wall-clock
+  time (60 s max, keeps shortening until 200 ms), so 333/333ni/333fm vary by machine speed; (b) Pyraminx and Skewb
+  solvers order moves with an unseeded `new Random()`. Therefore two fixture sets:
+  `fixtures/scrambles/` = upstream + `harness/patches/*.patch` (virtual clock: 1 tick per `initPhase2Pre`;
+  solver RNG `new Random(0x7e57L)`) -> Rust must match exactly in its deterministic mode;
+  `fixtures/upstream/scrambles/` = unmodified -> Rust (normal mode) must match strings for all other puzzles and
+  must reach the same scrambled state for 333*/pyram/skewb. The Rust API exposes the deterministic mode as an option
+  (e.g. a `Clock`/solver-RNG parameter); default behaviour mirrors upstream.
+- A7. Single library crate (`crates/tnoodle`) to keep compile time/RAM low; CLI and wasm crates added later.
+
+## Log
+
+- 2026-12-17: Phase 0 started. Repo created, LICENSE (AGPL-3.0 text), NOTICE, README, PLAN.
+  Rust + JDK installed user-locally. Harness `harness/src/Fixtures.java` compiled against
+  tnoodle-lib sources with plain javac (no Gradle). Jars:
+  `curl -sSfLO https://repo1.maven.org/maven2/org/timepedia/exporter/gwtexporter/2.5.1/gwtexporter-2.5.1.jar`,
+  `.../org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar`, `.../org/slf4j/slf4j-nop/2.0.17/slf4j-nop-2.0.17.jar`.
+- 2026-12-17: Found upstream nondeterminism (see A8); added `harness/patches/` and the two-variant generator.
+  Counts: 2x2/pyra/skewb/clock/sq1 200, 3x3 family 100, 4x4 50 (+ni 30), 5x5 100, 6x6/7x7/555ni 50, minx/fto/444fast 100.
+  Generating everything takes ~2-3 min. Phase 0 done.

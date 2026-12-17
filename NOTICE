@@ -1,0 +1,27 @@
+tnoodle-rs — a Rust port of TNoodle, the official WCA scramble program
+Copyright (C) 2026 the tnoodle-rs contributors
+
+This project is a port to Rust of:
+
+  * TNoodle            https://github.com/thewca/tnoodle      (AGPL-3.0)
+  * tnoodle-lib        https://github.com/thewca/tnoodle-lib  (GPL-3.0), tag v0.20.1,
+                       commit adf797e26bf0edc9ca5b7f832bb6cf37f807ec08
+      - scrambles / svglite:   Jeremy Fleischman, Gregor Billing, Clément Gallet,
+                               Lucas Garron, Luis J. Iáñez and the WCA Software Team
+      - min2phase, threephase, sq12phase, TwoByTwoSolver/PyraminxSolver/SkewbSolver
+        algorithms:            Chen Shuang (cs0x7f) and contributors
+      - fto3phase:             Levi Gibson
+      - full contributor list: `git shortlog -sn` in the upstream repositories
+
+All algorithms, tables, scramble-generation rules and drawing layouts come from
+those projects. The Rust code is a translation of their work; credit for the
+design belongs to the authors above. Any bugs in the port are ours.
+
+Licensing: tnoodle-rs is distributed under the GNU Affero General Public License,
+version 3 or (at your option) any later version (see LICENSE). The portions
+translated from tnoodle-lib are derived from GPL-3.0 code; they are combined
+with this AGPL-3.0 work as permitted by section 13 of the GNU GPL v3 and remain
+subject to the GPL-3.0 terms of their original authors as well.
+
+The reference fixtures in fixtures/ were produced by running the original
+tnoodle-lib with fixed seeds (see harness/).
