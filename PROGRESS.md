@@ -24,7 +24,7 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 | 11 FTO | done | det+upstream exact 105/105; tables 0.6 s, ~14 MB (peak RSS 43 MiB) |
 | 12 Multi-blind | done | mbld.json 4/4 cases exact (det); upstream same state 39/39 cubes; CLI `333mbf --cubes N` |
 | 13 wasm-pack build | done | node smoke 38/38 (all 17 keys == fixtures); wasm 516 KB raw / 196 KB gzip; 444 first call ~0.75 s, fto ~1.1 s |
-| 14 SVG drawing (extra) | 14a in progress, 14b todo | |
+| 14 SVG drawing (extra) | done | 14a cubes + 14b others; all 17 keys draw, SVG fixtures exact |
 
 ## Environment (coe-server)
 
@@ -139,3 +139,7 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
   JVMs upstream; port hard-codes the fixture order (FACE_DRAW_ORDER). wasm32 libm sin(toRadians(240)) is 1 ulp off
   glibc/Java (-0.8660254037844385 vs ...384), so wasm clock SVGs differ in that token only (smoke test tolerates exactly
   that); native exactness assumes glibc libm. Fix if needed: correctly rounded sin/cos.
+- 2026-12-17: Public release prep: history rewritten before the first push to drop private absolute paths
+  (briefs, verify.sh log path) and a note about unrelated local projects (AGENTS.md); pre-rewrite backup bundle
+  kept outside the repo. .gitignore covers pkg/, pkg-node/, node_modules, jars, JDKs and reference checkouts;
+  scripts/sb falls back to running directly when safe-build is absent; README credits TNoodle. verify.sh 110/110.

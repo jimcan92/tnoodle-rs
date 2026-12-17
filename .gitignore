@@ -1,5 +1,24 @@
+# Build output
 target/
+pkg/
+pkg-node/
+crates/tnoodle-wasm/pkg*/
+node_modules/
+
+# Fixture harness: compiled classes and downloaded jars
 harness/build/
 harness/lib/*.jar
+*.jar
+*.class
+
+# JDKs and upstream reference checkouts (never commit these)
+jdk*/
+jdk-src/
+tnoodle-ref/
+*.tar.gz
+*.zip
+
+# Editors
 *.swp
-crates/tnoodle-wasm/pkg*/
+.idea/
+.vscode/
