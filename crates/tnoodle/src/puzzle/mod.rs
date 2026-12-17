@@ -1,6 +1,7 @@
 //! Puzzle implementations from tnoodle-lib's puzzle package.
 pub mod clock;
 pub mod cube;
+pub mod face_turning_octahedron;
 pub mod four_by_four_cube;
 pub mod four_by_four_random_turns_cube;
 pub mod megaminx;
@@ -18,6 +19,7 @@ pub mod two_by_two_cube;
 pub mod two_by_two_solver;
 pub use clock::{ClockPuzzle, ClockState, CLOCK_TURNS};
 pub use cube::{CubeMove, CubePuzzle, CubeState, Face};
+pub use face_turning_octahedron::{FaceTurningOctahedronPuzzle, FaceTurningOctahedronState};
 pub use four_by_four_cube::FourByFourCubePuzzle;
 pub use four_by_four_random_turns_cube::FourByFourRandomTurnsCubePuzzle;
 pub use megaminx::{MegaminxFace, MegaminxPuzzle, MegaminxState};

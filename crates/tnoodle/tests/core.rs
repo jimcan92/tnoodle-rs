@@ -246,6 +246,7 @@ fn registry_and_fixture_loader() {
                 | PuzzleRegistry::Minx
                 | PuzzleRegistry::Sq1
                 | PuzzleRegistry::Clock
+                | PuzzleRegistry::Fto
         ) {
             assert!(registry::get(p.key()).is_ok());
             continue;
