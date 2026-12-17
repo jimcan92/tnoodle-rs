@@ -4,8 +4,8 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 
 ## Current state
 
-- **Phase:** 8 (Megaminx) — brief docs/briefs/phase8-minx.md, Claude subagent claude-backend-tnoodle-minx.
-- **Next step:** `scripts/verify.sh`, commit, then Phase 9 Square-1.
+- **Phase:** 9 (Square-1) — brief docs/briefs/phase9-sq1.md, Claude subagent claude-backend-tnoodle-sq1.
+- **Next step:** `scripts/verify.sh`, commit, then Phase 10 Clock.
 
 | Phase | Status | Tests |
 |-------|--------|-------|
@@ -17,7 +17,7 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 | 5 5x5–7x7 (+555ni) | done | det+upstream exact: 555 105, 666 55, 777 55, 555ni 55 |
 | 6 Pyraminx | done | det exact 205/205; upstream same state 205/205 (tips incl.) |
 | 7 Skewb | done | det exact 205/205; upstream same state + length 205/205 |
-| 8 Megaminx | todo | |
+| 8 Megaminx | done | det+upstream exact 100/100 (7-line Pochmann scrambles) |
 | 9 Square-1 | todo | |
 | 10 Clock | todo | |
 | 11 FTO | todo | |
@@ -103,3 +103,5 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
   normal = entropy-seeded JdkRandom per solve (wasm32 TODO phase 13). verify.sh: 58/58, 12 keys OK.
 - 2026-12-17: Phase 7 done by Claude subagent claude-backend-tnoodle-skewb (same solver-RNG design as Pyraminx).
   verify.sh: 65/65, 13 keys OK.
+- 2026-12-17: Phase 8 done by Claude subagent claude-backend-tnoodle-minx. Successor order for +/++ moves derived from Java
+  HashMap order (affects only which solution the existence check finds). verify.sh: 71/71, 14 keys OK.

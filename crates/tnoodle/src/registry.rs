@@ -83,6 +83,7 @@ impl PuzzleRegistry {
             )),
             Self::Pyram => Ok(Box::new(crate::puzzle::PyraminxPuzzle)),
             Self::Skewb => Ok(Box::new(crate::puzzle::SkewbPuzzle)),
+            Self::Minx => Ok(Box::new(crate::puzzle::MegaminxPuzzle)),
             _ => Err(Error::NotYetPorted(self.key().into())),
         }
     }
