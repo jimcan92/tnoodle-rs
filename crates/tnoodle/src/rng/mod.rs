@@ -104,16 +104,16 @@ impl Sha1Prng {
         }
     }
     /// Non-deterministic seed from [`crate::host`]: the installed entropy
-    /// hook, else (native) std's OS-seeded RandomState and time. This is for
+    /// hook, else /dev/urandom on Unix, or RandomState and time on other native targets. This is for
     /// scrambles, not a cryptographic API. Fails with `EntropyUnavailable`
-    /// on wasm32 when no hook is installed.
+    /// if the source fails (including a missing wasm hook or unreadable Unix entropy).
     pub fn try_from_entropy() -> Result<Self, crate::scrambles::Error> {
         Ok(Self::seeded(&crate::host::entropy_seed()?))
     }
-    /// Native-only infallible [`Self::try_from_entropy`].
+    /// Convenience wrapper for [`Self::try_from_entropy`]; panics if entropy is unavailable.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn from_entropy() -> Self {
-        Self::try_from_entropy().expect("native entropy is always available")
+        Self::try_from_entropy().expect("entropy unavailable")
     }
 }
 impl JavaRandom for Sha1Prng {

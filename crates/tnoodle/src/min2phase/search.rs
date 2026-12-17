@@ -198,6 +198,8 @@ fn run_search(
         sol: 0,
         solution: None,
         probe: 0,
+        last_elapsed_millis: 0,
+        stalled_entries: 0,
         probe_max: 0,
         probe_min: 0,
         verbose: 0,
@@ -266,6 +268,8 @@ struct Search<'c> {
     sol: i32,
     solution: Option<String>,
     probe: i64,
+    last_elapsed_millis: u64,
+    stalled_entries: u64,
     probe_max: i64,
     probe_min: i64,
     verbose: i32,
@@ -501,14 +505,31 @@ impl Search<'_> {
 
     fn init_phase2_pre(&mut self) -> i32 {
         if self.wca {
-            // SearchWCA override: time limit instead of probe count.
+            // A working millisecond clock advances every ~200 entries on the
+            // reference machine; even a 100 ms-resolution clock (Firefox
+            // resistFingerprinting) advances every ~20,000. Allow 200,000
+            // consecutive entries without progress before treating the clock
+            // as frozen/backwards. VirtualClock advances every entry, so this
+            // does not limit deterministic runs or total search probes.
+            const STALL_LIMIT: u64 = 200_000;
             self.clock.tick();
+            let elapsed = self.clock.elapsed_millis();
+            if elapsed > self.last_elapsed_millis {
+                self.last_elapsed_millis = elapsed;
+                self.stalled_entries = 0;
+            } else {
+                self.stalled_entries += 1;
+                if self.stalled_entries >= STALL_LIMIT {
+                    return 0;
+                }
+            }
+            // SearchWCA override: time limit instead of probe count.
             let limit = if self.solution.is_none() {
                 self.probe_max
             } else {
                 self.probe_min
             };
-            if self.clock.elapsed_millis() as i64 >= limit {
+            if elapsed as i64 >= limit {
                 return 0;
             }
             self.probe = -1;

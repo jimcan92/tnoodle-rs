@@ -58,3 +58,14 @@ Puzzle keys: `222 333 444 555 666 777 333ni 444ni 555ni 333fm 444fast pyram skew
 
 AGPL-3.0-or-later, the same as TNoodle (see LICENSE and NOTICE). If you ship this in a web app,
 the AGPL requires you to offer that app's source code to its users.
+
+## Limits and safety
+
+Batch counts must be finite integers from 1 to 1,000. Multi-blind calls allow
+1–180 cubes per attempt and 1–100 attempts. Drawing accepts at most 10,000
+UTF-8 bytes per scramble. Invalid arguments throw JavaScript Errors.
+Error messages may contain untrusted input text: display them with
+`textContent`, not HTML. Run heavy synchronous calls in a worker, including on
+servers, and apply application-level rate limits. Seeds containing lone UTF-16
+surrogates are encoded as U+FFFD. A stalled host clock stops search after 200,000 consecutive phase-two
+entries without clock progress; normal clocks use `performance.now()` when available.

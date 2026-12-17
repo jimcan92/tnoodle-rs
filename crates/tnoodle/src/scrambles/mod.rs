@@ -28,17 +28,23 @@ pub enum Error {
     /// `parseColorScheme` input rejected (Java returns `null`).
     InvalidColorScheme(String),
 }
+fn short_input(s: &str) -> std::borrow::Cow<'_, str> {
+    match s.char_indices().nth(100) {
+        Some((end, _)) => format!("{}…", &s[..end]).into(),
+        None => s.into(),
+    }
+}
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidMove(m) => write!(f, "Unrecognized turn {m}"),
+            Self::InvalidMove(m) => write!(f, "Unrecognized turn {}", short_input(m)),
             Self::InvalidScramble { algorithm, source } => {
-                write!(f, "Invalid scramble {algorithm:?}: {source}")
+                write!(f, "Invalid scramble {:?}: {source}", short_input(algorithm))
             }
             Self::NoScrambleSuccessor => write!(f, "No non-redundant scramble successor"),
-            Self::Invariant(m) => write!(f, "Puzzle invariant: {m}"),
-            Self::UnknownPuzzle(k) => write!(f, "Unknown puzzle: {k}"),
-            Self::NotYetPorted(k) => write!(f, "Puzzle {k} is not yet ported"),
+            Self::Invariant(m) => write!(f, "Puzzle invariant: {}", short_input(m)),
+            Self::UnknownPuzzle(k) => write!(f, "Unknown puzzle: {}", short_input(k)),
+            Self::NotYetPorted(k) => write!(f, "Puzzle {} is not yet ported", short_input(k)),
             Self::EntropyUnavailable => write!(
                 f,
                 "No entropy source: install one with tnoodle::host::set_entropy_source"
@@ -48,8 +54,8 @@ impl fmt::Display for Error {
                 "No wall clock: install one with tnoodle::host::set_millis_clock \
                  or use deterministic mode"
             ),
-            Self::NotYetDrawable(k) => write!(f, "Puzzle {k} is not yet drawable"),
-            Self::InvalidColorScheme(m) => write!(f, "Invalid color scheme: {m}"),
+            Self::NotYetDrawable(k) => write!(f, "Puzzle {} is not yet drawable", short_input(k)),
+            Self::InvalidColorScheme(m) => write!(f, "Invalid color scheme: {}", short_input(m)),
         }
     }
 }

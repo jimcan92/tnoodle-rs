@@ -96,7 +96,7 @@ fn facelets_and_verify() {
         "UBULURUFURURFRBRDRFUFLFRFDFDFDLDRDBDLULBLFLDLBUBRBLBDB"
     );
     assert_eq!(
-        tools::from_scramble("F U' F2 D' B U R' F' L D' R' U' L U B' D2 R' F U2 D2"),
+        tools::from_scramble("F U' F2 D' B U R' F' L D' R' U' L U B' D2 R' F U2 D2").unwrap(),
         "FBLLURRFBUUFBRFDDFUULLFRDDLRFBLDRFBLUUBFLBDDBUURRBLDDR"
     );
     assert_eq!(tools::verify("short"), -1);
@@ -129,7 +129,7 @@ fn search_matches_java_virtual_clock() {
         ),
     ];
     for (scramble, expected) in cases {
-        let f = tools::from_scramble(scramble);
+        let f = tools::from_scramble(scramble).unwrap();
         let got = [
             search::solution_wca(&f, 21, 60000, 0, 0, None, None, true).unwrap(),
             search::solution_wca(&f, 21, 60000, 200, INVERSE_SOLUTION, None, None, true).unwrap(),
@@ -150,11 +150,12 @@ fn search_matches_java_virtual_clock() {
             assert_eq!(g.trim(), e, "{scramble}");
         }
         // The inverse solution regenerates the state.
-        assert_eq!(tools::from_scramble(got[1].trim()), f);
+        assert_eq!(tools::from_scramble(got[1].trim()).unwrap(), f);
     }
     // Search.java's documented 20-move example needs more than 60000 probes
     // for a <= 21 move solution: Java also answers "Error 8" here.
-    let hard = tools::from_scramble("F U' F2 D' B U R' F' L D' R' U' L U B' D2 R' F U2 D2");
+    let hard =
+        tools::from_scramble("F U' F2 D' B U R' F' L D' R' U' L U B' D2 R' F U2 D2").unwrap();
     assert_eq!(
         search::solution_wca(&hard, 21, 60000, 0, 0, None, None, true).unwrap(),
         "Error 8"

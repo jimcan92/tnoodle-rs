@@ -3,7 +3,7 @@
 wasm-bindgen bindings for tnoodle-rs (AGPL-3.0-or-later; based on TNoodle, see the repo NOTICE).
 
 On start the module installs `tnoodle::host` hooks: entropy from `crypto.getRandomValues`, a millisecond
-clock from `Date.now()` (min2phase's time limits, like Java's `currentTimeMillis`). Every call uses a fresh
+clock from `performance.now()` when available, otherwise `Date.now()`. Every call uses a fresh
 puzzle instance, so a seeded call equals the first scramble of `tnoodle-cli --seed ...`.
 
 ## JS API
@@ -43,3 +43,15 @@ SVGs are byte-identical to native builds and to the fixtures; the smoke test com
 `www/index.html` + `www/main.js` load `../pkg/tnoodle_wasm.js` (web build). Each scramble is shown
 with its drawing underneath (multi-blind: one 333ni drawing per cube). Serve the `crates/tnoodle-wasm/`
 directory with any static file server (ES modules do not load from `file://`) and open `/www/`.
+
+## Input limits
+
+String parameters are checked at runtime and retain TypeScript `string` types.
+Counts remain TypeScript `number`: finite integers only, 1–1,000 for batches,
+1–180 cubes and 1–100 attempts for multi-blind. `drawScramble` accepts up to
+10,000 UTF-8 bytes. Invalid inputs throw ordinary JS Errors; display their
+messages as text because they may include untrusted input. Lone surrogates in
+seeds become U+FFFD. Run heavy calls in workers on browsers and servers.
+
+Run `node crates/tnoodle-wasm/tests/security.cjs` after building the npm package
+to check argument validation and frozen-clock termination.

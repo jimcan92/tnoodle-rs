@@ -40,11 +40,11 @@ pub fn millis_clock() -> Option<MillisClock> {
 }
 
 /// Seed material for an unseeded RNG: from the hook if installed, otherwise
-/// std's OS-seeded `RandomState` plus system time (native only).
+/// /dev/urandom on Unix; RandomState plus system time on other native targets.
 pub(crate) fn entropy_seed() -> Result<Vec<u8>, Error> {
     if let Some(fill) = entropy_source() {
         let mut seed = vec![0u8; 32];
-        return if fill(&mut seed) {
+        return if fill(&mut seed) && seed.iter().any(|&b| b != 0) {
             Ok(seed)
         } else {
             Err(Error::EntropyUnavailable)
@@ -53,7 +53,17 @@ pub(crate) fn entropy_seed() -> Result<Vec<u8>, Error> {
     native_entropy_seed()
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(unix, not(target_arch = "wasm32")))]
+fn native_entropy_seed() -> Result<Vec<u8>, Error> {
+    use std::io::Read;
+    let mut seed = vec![0; 32];
+    std::fs::File::open("/dev/urandom")
+        .and_then(|mut file| file.read_exact(&mut seed))
+        .map_err(|_| Error::EntropyUnavailable)?;
+    Ok(seed)
+}
+
+#[cfg(all(not(unix), not(target_arch = "wasm32")))]
 fn native_entropy_seed() -> Result<Vec<u8>, Error> {
     use std::hash::{BuildHasher, Hasher};
     let mut seed = Vec::new();
@@ -85,10 +95,15 @@ fn native_entropy_seed() -> Result<Vec<u8>, Error> {
 pub struct HostClock {
     now: MillisClock,
     start: f64,
+    maximum: std::cell::Cell<u64>,
 }
 impl HostClock {
     pub fn new(now: MillisClock) -> Self {
-        Self { now, start: now() }
+        Self {
+            now,
+            start: now(),
+            maximum: std::cell::Cell::new(0),
+        }
     }
 }
 impl Clock for HostClock {
@@ -96,10 +111,9 @@ impl Clock for HostClock {
     fn elapsed_millis(&self) -> u64 {
         let elapsed = (self.now)() - self.start;
         if elapsed.is_finite() && elapsed > 0.0 {
-            elapsed as u64
-        } else {
-            0
+            self.maximum.set(self.maximum.get().max(elapsed as u64));
         }
+        self.maximum.get()
     }
 }
 
@@ -140,5 +154,20 @@ pub fn real_clock() -> Result<Box<dyn Clock>, Error> {
     #[cfg(target_arch = "wasm32")]
     {
         Err(Error::ClockUnavailable)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn clock_never_moves_backwards() {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NOW: AtomicU64 = AtomicU64::new(100);
+        let clock = HostClock::new(|| NOW.load(Ordering::Relaxed) as f64);
+        NOW.store(150, Ordering::Relaxed);
+        assert_eq!(clock.elapsed_millis(), 50);
+        NOW.store(0, Ordering::Relaxed);
+        assert_eq!(clock.elapsed_millis(), 50);
     }
 }

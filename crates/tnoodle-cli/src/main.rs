@@ -123,7 +123,12 @@ fn run_mbld(args: &Args, cubes: usize) -> Result<(), String> {
     let attempts = args.attempts.unwrap_or(1);
     let result = match &args.seed {
         Some(seed) => generate_seeded_multi_bld(seed, attempts, cubes, &opts),
-        None => generate_multi_bld(attempts, cubes, &mut Sha1Prng::from_entropy(), &opts),
+        None => generate_multi_bld(
+            attempts,
+            cubes,
+            &mut Sha1Prng::try_from_entropy().map_err(|e| e.to_string())?,
+            &opts,
+        ),
     };
     let attempts = result.map_err(|e| e.to_string())?;
     println!("{}", attempts.join("\n\n"));
@@ -143,7 +148,7 @@ fn run(args: Args) -> Result<(), String> {
             .generate_seeded_scrambles_with(seed, args.count, &opts)
             .map_err(|e| e.to_string())?,
         None => {
-            let mut r = Sha1Prng::from_entropy();
+            let mut r = Sha1Prng::try_from_entropy().map_err(|e| e.to_string())?;
             (0..args.count)
                 .map(|_| puzzle.generate_wca_scramble(&mut r, &opts))
                 .collect::<Result<Vec<_>, _>>()
@@ -163,7 +168,14 @@ fn run(args: Args) -> Result<(), String> {
 }
 
 fn main() -> ExitCode {
-    match parse(std::env::args().skip(1)) {
+    let args = std::env::args_os()
+        .skip(1)
+        .map(|s| {
+            s.into_string()
+                .map_err(|_| "arguments must be valid UTF-8".to_string())
+        })
+        .collect::<Result<Vec<_>, _>>();
+    match args.and_then(|args| parse(args.into_iter())) {
         Ok(Command::List) => {
             for p in PuzzleRegistry::ALL {
                 match p.get() {

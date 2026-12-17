@@ -173,3 +173,42 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
   cargo test --workspace 172 pass / 2 ignored (was 117); --features analysis 190 pass / 4 ignored; ignored runs:
   6500 deterministic seeded 333 scrambles pass all 5 tests (28 s), 6500 normal-mode unseeded pass (21.7 min),
   CubeTestTest's 20000 random-move scrambles fail them as expected, benchmarking OK. verify.sh 172/172, 18 OK.
+- 2026-12-17: Security hardening (codex-security): M1/M3 bound wasm batches to 1,000,
+  multi-blind to 180 cubes x 100 attempts, validate finite integer counts before conversion,
+  retain checked multiplication and cap initial allocations at 1,024. M2 uses performance.now
+  with Date.now fallback, clamps HostClock backwards readings, and caps WCA searches at
+  100,000 phase-2 entries independently of time (500x the standard 200-tick minimum and
+  above the 60,000-tick maximum; also bounds the no-solution phase). L1/I1 use fail-closed
+  /dev/urandom on Unix and reject all-zero entropy hooks; other native targets retain
+  RandomState plus time. L2/L4 validate JS string arguments and cap drawing input at
+  10,000 UTF-8 bytes. L3 truncates echoed input at 100 Unicode characters. L5 makes
+  min2phase string parsing return Option on malformed tokens (existing test callers unwrap;
+  expected values unchanged). L6 handles non-UTF-8 CLI arguments as usage errors and
+  propagates entropy failures. L7 adds standalone npm build path remapping, home-path
+  scanning and Node >=20 metadata. L8 uses a private mktemp verification log with cleanup.
+  I2 XML-escapes SVG attribute/style/transform values and text. Added Rust and Node security
+  regressions and safety documentation. No dependencies, version, fixtures or oracle changes.
+  Verification: fmt --check and clippy --workspace --all-targets -D warnings pass;
+  final verify.sh workspace run 179 passed / 0 failed (2 ignored), all 18 CLI fixture
+  comparisons OK. Web + Node npm builds pass; Node v24.4.1 security checks 38/38
+  (frozen clocks complete under a 10-second child timeout), existing wasm smoke 56/56,
+  including all 102 SVG fixture comparisons byte-exact. All four built/copied wasm
+  artifacts contain no /home/ paths. Generated declarations retain string/number types.
+  Non-Unix fallback and forced /dev/urandom failure were not runtime-tested; no browser
+  UI testing performed. No commit, push or publish.
+- 2026-12-17: M2 manager-review follow-up (codex-security): replaced the total
+  100,000 phase-two-entry ceiling above with STALL_LIMIT = 200,000 consecutive
+  entries without clock progress. Track the last advancing elapsed-millisecond
+  reading and reset the stall counter whenever it advances; backwards readings
+  count as stalled. The manager measured roughly 200 entries per millisecond
+  here (about 20,000 at 100 ms clock resolution), leaving room for fast machines
+  and coarse clocks without imposing a total search ceiling. VirtualClock
+  advances every entry and never accumulates stalls. Added frozen-clock timing
+  output to native/Node regressions and updated the npm safety note.
+  Follow-up verification: cargo test --workspace -- --nocapture: 179 passed,
+  0 failed, 2 ignored; native frozen-clock generation 2.916 s (<10 s).
+  verify.sh: 179 passed / 0 failed, all 18 CLI keys OK. npm web/Node builds pass;
+  Node security 38/38, frozen-clock generation 5.493 s (<10 s child timeout);
+  existing smoke 56/56, including 102 exact SVG comparisons. Normal unseeded
+  333/333ni/333fm smoke calls each took 201 ms. Formatting and clippy -D warnings
+  pass; all four wasm artifacts have zero /home/ matches. No commit.

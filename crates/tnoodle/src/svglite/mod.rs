@@ -344,22 +344,22 @@ impl Element {
             sb.push(' ');
             sb.push_str(k);
             sb.push_str("=\"");
-            sb.push_str(v);
+            sb.push_str(&escape_xml(v));
             sb.push('"');
         }
         if !self.style.is_empty() {
             sb.push_str(" style=\"");
-            sb.push_str(&self.to_style_str());
+            sb.push_str(&escape_xml(&self.to_style_str()));
             sb.push('"');
         }
         if !self.transform.is_identity() {
             sb.push_str(" transform=\"");
-            sb.push_str(&self.transform.to_svg_transform());
+            sb.push_str(&escape_xml(&self.transform.to_svg_transform()));
             sb.push('"');
         }
         sb.push('>');
         if let Some(c) = &self.content {
-            sb.push_str(c);
+            sb.push_str(&escape_xml(c));
         }
         for child in &self.children {
             sb.push('\n');
@@ -371,6 +371,21 @@ impl Element {
         sb.push_str(&self.tag);
         sb.push('>');
     }
+}
+
+fn escape_xml(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for ch in value.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            _ => out.push(ch),
+        }
+    }
+    out
 }
 
 impl fmt::Display for Element {

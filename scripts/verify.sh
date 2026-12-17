@@ -3,8 +3,10 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 echo "== files changed outside crates/ and Cargo.*:"; git status --short | grep -v " crates/\| Cargo\.\|docs/briefs/\|PROGRESS.md\|scripts/" || echo "   none"
-echo "== tests:"; scripts/sb cargo test --workspace 2>&1 | tee "${TMPDIR:-/tmp}/tnoodle-verify-test.log" | grep -E "^test result" | awk '{p+=$4; f+=$6} END {print "   passed", p, "failed", f}'
-grep -E "FAILED|panicked" "${TMPDIR:-/tmp}/tnoodle-verify-test.log" | head -5
+test_log=$(mktemp "${TMPDIR:-/tmp}/tnoodle-verify-test.XXXXXX") || exit 1
+trap 'rm -f "$test_log"' EXIT
+echo "== tests:"; scripts/sb cargo test --workspace 2>&1 | tee "$test_log" | grep -E "^test result" | awk '{p+=$4; f+=$6} END {print "   passed", p, "failed", f}'
+grep -E "FAILED|panicked" "$test_log" | head -5
 scripts/sb cargo build --release -p tnoodle-cli >/dev/null 2>&1 || echo "   CLI BUILD FAILED"
 echo "== CLI seed tnoodle-rs-0 (deterministic) vs fixtures:"
 fail=0

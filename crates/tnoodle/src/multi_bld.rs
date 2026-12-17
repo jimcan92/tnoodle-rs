@@ -14,6 +14,8 @@ use std::collections::HashSet;
 
 /// Server MAX_MULTI_CUBES (3600 s / 20 s per cube).
 pub const MAX_MULTI_CUBES: usize = 180;
+/// Maximum attempts per call, bounding CPU and memory use.
+pub const MAX_MULTI_ATTEMPTS: usize = 100;
 /// Separator between the cubes of one attempt (WCIF_NEWLINE_CHAR).
 pub const CUBE_SEPARATOR: &str = "\n";
 
@@ -22,6 +24,11 @@ fn validate(attempts: usize, cubes_per_attempt: usize) -> Result<(), Error> {
         return Err(Error::Invariant(
             "multi-blind needs at least 1 attempt".into(),
         ));
+    }
+    if attempts > MAX_MULTI_ATTEMPTS {
+        return Err(Error::Invariant(format!(
+            "multi-blind allows at most {MAX_MULTI_ATTEMPTS} attempts"
+        )));
     }
     if cubes_per_attempt == 0 {
         return Err(Error::Invariant("multi-blind needs at least 1 cube".into()));
@@ -48,8 +55,8 @@ pub fn generate_multi_bld(
         .checked_mul(cubes_per_attempt)
         .ok_or_else(|| Error::Invariant("too many multi-blind cubes".into()))?;
     let puzzle = NoInspectionThreeByThreeCubePuzzle::new();
-    let mut seen = HashSet::with_capacity(total);
-    let mut all = Vec::with_capacity(total);
+    let mut seen = HashSet::with_capacity(total.min(1024));
+    let mut all = Vec::with_capacity(total.min(1024));
     while all.len() < total {
         let s = puzzle.generate_wca_scramble(r, opts)?;
         if seen.insert(s.clone()) {

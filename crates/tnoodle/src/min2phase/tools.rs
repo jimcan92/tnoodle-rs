@@ -31,33 +31,25 @@ pub fn from_scramble_moves(scramble: &[usize]) -> String {
     to_face_cube(&c)
 }
 
-/// Tools.fromScramble(String): only outer-face moves are recognised.
-pub fn from_scramble(s: &str) -> String {
-    let mut arr = Vec::new();
-    let mut axis: i32 = -1;
-    for ch in s.chars() {
-        match ch {
-            'U' => axis = 0,
-            'R' => axis = 3,
-            'F' => axis = 6,
-            'D' => axis = 9,
-            'L' => axis = 12,
-            'B' => axis = 15,
-            ' ' => {
-                if axis != -1 {
-                    arr.push(axis as usize);
-                }
-                axis = -1;
-            }
-            '2' => axis += 1,
-            '\'' => axis += 2,
-            _ => continue,
+/// Tools.fromScramble(String): whitespace-separated outer-face moves only.
+/// Returns None for malformed tokens rather than indexing outside the move table.
+pub fn from_scramble(s: &str) -> Option<String> {
+    let mut moves = Vec::new();
+    for token in s.split_whitespace() {
+        let mut chars = token.chars();
+        let face = "URFDLB".find(chars.next()?)?;
+        let power = match chars.next() {
+            None => 0,
+            Some('2') => 1,
+            Some('\'') => 2,
+            _ => return None,
+        };
+        if chars.next().is_some() {
+            return None;
         }
+        moves.push(face * 3 + power);
     }
-    if axis != -1 {
-        arr.push(axis as usize);
-    }
-    from_scramble_moves(&arr)
+    Some(from_scramble_moves(&moves))
 }
 
 /// Tools.verify(facelets): 0 if solvable, else Java's negative error code.
