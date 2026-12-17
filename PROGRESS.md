@@ -4,17 +4,17 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 
 ## Current state
 
-- **Phase:** 2 (2x2) — dispatched to codex-backend-tnoodle.
-- **Next step:** verify 2x2 against fixtures/scrambles/222.json, then Phase 3 (3x3/min2phase).
+- **Phase:** 3 (3x3 + OH/BLD/FMC, min2phase, CLI) — dispatched to codex-backend-tnoodle (brief docs/briefs/phase3-333.md).
+- **Next step:** verify Phase 3, then Phase 4 (4x4/threephase).
 
 | Phase | Status | Tests |
 |-------|--------|-------|
 | 0 Setup + harness + fixtures | done | fixtures deterministic (2 runs diffed) |
 | 1 Core | done | 20 pass (rng fixtures: 600 bytes + 660 ops; AlgorithmBuilder/solve_in toy tests) |
-| 2 2x2 | todo | |
+| 2 2x2 | done | 222: 205/205 det + 205/205 upstream; solver tables fingerprint-equal to Java |
 | 3 3x3 (+OH/BLD/FMC) | todo | |
 | 4 4x4 (+ni, fast) | todo | |
-| 5 5x5–7x7 (+555ni) | todo | |
+| 5 5x5–7x7 (+555ni) | partly: 555/666/777 pass (105+55+55, both sets); 555ni todo | |
 | 6 Pyraminx | todo | |
 | 7 Skewb | todo | |
 | 8 Megaminx | todo | |
@@ -77,3 +77,6 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 - 2026-12-17: Phase 1 done by codex-backend-tnoodle (session 01a28264-007e-7c83-b7af-6861389677f3): JavaRandom/JdkRandom/
   Sha1Prng (+own SHA-1), Puzzle/PuzzleState/DynPuzzle traits, AlgorithmBuilder, generic solve_in, choose, Java HashMap
   order helper, ScrambleOptions + VirtualClock, registry stub, fixture test helpers. Manager re-ran: 20/20 pass, guard clean.
+- 2026-12-17: Phase 2 done by codex-backend-tnoodle: generic CubePuzzle (sizes 2-11), TwoByTwoSolver, TwoByTwoCubePuzzle;
+  bonus 555/666/777 random-turn scrambles already exact. Manager re-ran: 33/33 pass, guard clean. Deviations: sizes 0/1
+  rejected, exact-search length >= 20 returns an error instead of Java's array exception.

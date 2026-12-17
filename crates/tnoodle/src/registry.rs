@@ -63,7 +63,13 @@ impl PuzzleRegistry {
         }
     }
     pub fn get(self) -> Result<Box<dyn DynPuzzle>, Error> {
-        Err(Error::NotYetPorted(self.key().into()))
+        match self {
+            Self::Two => Ok(Box::new(crate::puzzle::TwoByTwoCubePuzzle)),
+            Self::Five => Ok(Box::new(crate::puzzle::CubePuzzle::new(5))),
+            Self::Six => Ok(Box::new(crate::puzzle::CubePuzzle::new(6))),
+            Self::Seven => Ok(Box::new(crate::puzzle::CubePuzzle::new(7))),
+            _ => Err(Error::NotYetPorted(self.key().into())),
+        }
     }
 }
 impl std::str::FromStr for PuzzleRegistry {

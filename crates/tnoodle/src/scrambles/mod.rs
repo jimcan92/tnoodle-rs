@@ -162,7 +162,7 @@ pub fn java_string_hash(s: &str) -> i32 {
 pub fn java_string_map_order<S>(entries: Vec<(String, S)>) -> Vec<(String, S)> {
     java_map_order(entries, |(key, _)| java_string_hash(key))
 }
-fn java_map_order<T>(entries: Vec<T>, hash: impl Fn(&T) -> i32) -> Vec<T> {
+pub(crate) fn java_map_order<T>(entries: Vec<T>, hash: impl Fn(&T) -> i32) -> Vec<T> {
     let mut buckets: Vec<Vec<(u32, T)>> = (0..16).map(|_| Vec::new()).collect();
     let mut size = 0;
     for entry in entries {

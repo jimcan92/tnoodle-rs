@@ -21,8 +21,9 @@ are `generate_seeded_scramble`, `generate_seeded_scrambles`, their `_with`
 variants accepting options, `generate_wca_scramble(rng, options)` and
 `generate_scramble`. Import `DynPuzzle` for seeded methods on a concrete puzzle;
 use `Puzzle::generate_wca_scramble` to disambiguate if both traits are imported.
-`registry::get(key)` returns `Result<Box<dyn DynPuzzle>, Error>`; all 17 registered
-keys currently return `NotYetPorted`, and unrecognized keys return `UnknownPuzzle`.
+`registry::get(key)` returns `Result<Box<dyn DynPuzzle>, Error>`; the 17 registered
+keys include implementations for `222`, `555`, `666`, and `777`; the other keys
+return `NotYetPorted`, and unrecognized keys return `UnknownPuzzle`.
 
 `ScrambleOptions::default()` selects upstream behavior. Later solvers must use
 `deterministic: true` to select `VirtualClock` (one `tick()` at each
@@ -74,6 +75,36 @@ Tests in `tests/common/mod.rs` load both fixture families. Later phases can call
 Patched fixtures and unaffected upstream puzzles compare exact strings;
 upstream 333*/pyram/skewb use the supplied state-equivalence assertion (A8).
 The loader retains SVG cases for the drawing phase.
+
+## Cubes (Phase 2)
+
+`puzzle::cube` ports `CubePuzzle.java` for sizes 2–11, including slice turns,
+wide-move/rotation notation, exact sticker equality and Java deep hashing,
+BLD-corner normalization, ordered successors, 24 orientation choices, and
+conversion to 2x2 coordinates or a 3x3 URFDLB facelet string. `CubeState` owns an
+immutable flat sticker image in R/U/F/L/D/B order; its normalization cache does
+not participate in equality or hashing. `CubeMove::name(size)` returns `None`
+for unnamed rotations. Inner-only slice ranges can be applied with
+`CubeState::apply_move`, but have no string notation in upstream.
+
+`TwoByTwoSolver` builds immutable move/pruning tables through `OnceLock`.
+`random_state`, `solve_in` and `generate_exactly` use the original coordinate
+system and exhaustive ergonomic-cost selection, including first-found ties.
+`tables()` exposes the immutable tables, and `pack_perm`, `unpack_perm`,
+`pack_orient`, `unpack_orient` expose coordinate conversion for later ports.
+`TwoByTwoCubePuzzle` generates 11-move scrambles and rejects states within three
+moves of solved. `555`/`666`/`777` use the generic random-turn generator unchanged.
+Both fixture families match exact seeded and batch strings for all four keys.
+Regression tests also compare all four solver-table fingerprints against the
+upstream Java build; the small read-only Java oracle is retained under
+`tests/reference/` for reproducibility and is not needed to run Cargo tests.
+
+Additional boundary behavior: degenerate size-0/1 puzzles are rejected instead
+of exposing Java's unusable edge cases. Images are shape/color checked, but
+physical solvability is the caller's responsibility, as upstream. Solver
+coordinates are checked; negative bounds return no solution, and exact lengths
+20 or greater return an error instead of Java's fixed-array failure. Large
+`solve_in` upper bounds still accept short solutions. SVG remains deferred.
 
 Run every cargo command through the repository queue wrapper:
 

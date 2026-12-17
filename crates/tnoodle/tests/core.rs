@@ -228,6 +228,16 @@ fn reservoir_consumes_every_bound_in_order() {
 fn registry_and_fixture_loader() {
     assert_eq!(PuzzleRegistry::ALL.len(), 17);
     for p in PuzzleRegistry::ALL {
+        if matches!(
+            p,
+            PuzzleRegistry::Two
+                | PuzzleRegistry::Five
+                | PuzzleRegistry::Six
+                | PuzzleRegistry::Seven
+        ) {
+            assert!(registry::get(p.key()).is_ok());
+            continue;
+        }
         assert!(matches!(
             registry::get(p.key()),
             Err(Error::NotYetPorted(_))
