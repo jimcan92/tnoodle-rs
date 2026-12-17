@@ -4,7 +4,8 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 
 ## Current state
 
-- **Phase:** 3 (3x3 + OH/BLD/FMC, min2phase, CLI) — dispatched to codex-backend-tnoodle (brief docs/briefs/phase3-333.md).
+- **Phase:** 3 (3x3 + OH/BLD/FMC, min2phase, CLI) — brief docs/briefs/phase3-333.md. Codex hit its usage limit
+  (resets 18:05 local) after a skeleton; handed to Claude subagent `claude-backend-tnoodle` (uncommitted work in crates/).
 - **Next step:** verify Phase 3, then Phase 4 (4x4/threephase).
 
 | Phase | Status | Tests |
@@ -80,3 +81,6 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 - 2026-12-17: Phase 2 done by codex-backend-tnoodle: generic CubePuzzle (sizes 2-11), TwoByTwoSolver, TwoByTwoCubePuzzle;
   bonus 555/666/777 random-turn scrambles already exact. Manager re-ran: 33/33 pass, guard clean. Deviations: sizes 0/1
   rejected, exact-search length >= 20 returns an error instead of Java's array exception.
+- 2026-12-17 13:50: Codex usage limit during Phase 3 (partial min2phase skeleton left uncommitted). Fallback per
+  manager rules: Claude subagent continues Phase 3. If a resume finds uncommitted crates/ changes, run
+  `scripts/sb cargo test -p tnoodle` and continue Phase 3 from them.
