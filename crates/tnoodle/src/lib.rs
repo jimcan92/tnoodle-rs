@@ -6,4 +6,5 @@ pub mod puzzle;
 pub mod registry;
 pub mod rng;
 pub mod scrambles;
+pub mod sq12phase;
 pub mod threephase;
