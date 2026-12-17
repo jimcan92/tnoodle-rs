@@ -1,12 +1,13 @@
-//! Port of puzzle/SquareOnePuzzle.java (state model and scrambling).
-//! TODO(drawing phase): getDefaultColorScheme/getPreferredSize/drawScramble.
+//! Port of puzzle/SquareOnePuzzle.java (state model, scrambling and drawing).
 use crate::{
+    java::java_to_radians as to_radians,
     rng::JavaRandom,
     scrambles::{
-        AlgorithmBuilder, Error, MergingMode, Puzzle, PuzzleState, PuzzleStateAndGenerator,
-        ScrambleOptions,
+        AlgorithmBuilder, ColorScheme, Error, MergingMode, Puzzle, PuzzleState,
+        PuzzleStateAndGenerator, ScrambleOptions,
     },
     sq12phase::{FullCube, Search, INVERSE_SOLUTION},
+    svglite::{Color, Dimension, Element, Svg, Transform},
 };
 
 const SOLVED_PIECES: [u8; 24] = [
@@ -241,6 +242,22 @@ impl Puzzle for SquareOnePuzzle {
     fn solved_state(&self) -> SquareOneState {
         SquareOneState::solved()
     }
+    fn default_color_scheme(&self) -> Result<ColorScheme, Error> {
+        Ok(super::default_scheme(&[
+            ("B", Color::ORANGE),
+            ("D", Color::WHITE),
+            ("F", Color::RED),
+            ("L", Color::BLUE),
+            ("R", Color::GREEN),
+            ("U", Color::YELLOW),
+        ]))
+    }
+    fn preferred_size(&self) -> Result<Dimension, Error> {
+        Ok(sq1_image_size())
+    }
+    fn draw_state(&self, state: &SquareOneState, scheme: &ColorScheme) -> Result<Svg, Error> {
+        Ok(draw_square_one(state, scheme))
+    }
     /// SquareOneState.solveIn (no generic isSolved shortcut upstream).
     fn solve_in(&self, state: &SquareOneState, n: i32) -> Result<Option<String>, Error> {
         state.solve_in(n)
@@ -261,4 +278,211 @@ impl Puzzle for SquareOnePuzzle {
             generator: scramble,
         })
     }
+}
+
+/* Drawing (SquareOnePuzzle). */
+const RADIUS: i32 = 32;
+const MULTIPLIER: f64 = 1.4;
+
+fn radius_multiplier() -> f64 {
+    2f64.sqrt() * to_radians(15.0).cos()
+}
+
+fn sq1_image_size() -> Dimension {
+    let rm = radius_multiplier();
+    Dimension::new(
+        (2.0 * rm * MULTIPLIER * RADIUS as f64) as i32,
+        (4.0 * rm * MULTIPLIER * RADIUS as f64) as i32,
+    )
+}
+
+fn draw_square_one(state: &SquareOneState, scheme: &ColorScheme) -> Svg {
+    let mut g = Element::svg(sq1_image_size());
+    g.set_stroke_style(2, 10, "round");
+    let color_scheme = super::scheme_colors(scheme, "LBRFUD");
+    let dim = sq1_image_size();
+    let (width, height) = (dim.width as f64, dim.height as f64);
+    let radius = RADIUS as f64;
+    let half_square_width = (radius * radius_multiplier() * MULTIPLIER) / 2f64.sqrt();
+    let edge_width = (2 * RADIUS) as f64 * MULTIPLIER * to_radians(15.0).sin();
+    let corner_width = half_square_width - edge_width / 2.0;
+    let mid_x = width / 2.0 - half_square_width;
+    let mid_y = height / 2.0 - radius * (MULTIPLIER - 1.0) / 2.0;
+    let mid_h = radius * (MULTIPLIER - 1.0);
+    let mut left_mid = Element::rectangle(mid_x, mid_y, corner_width, mid_h);
+    left_mid.set_fill(color_scheme[3]); // front
+    let mut right_mid;
+    if state.slice_solved {
+        right_mid = Element::rectangle(mid_x, mid_y, 2.0 * corner_width + edge_width, mid_h);
+        right_mid.set_fill(color_scheme[3]); // front
+    } else {
+        right_mid = Element::rectangle(mid_x, mid_y, corner_width + edge_width, mid_h);
+        right_mid.set_fill(color_scheme[1]); // back
+    }
+    // `new Rectangle(r)` re-sizes the attribute map from the source size.
+    let mut right_outline = right_mid.java_copy();
+    let mut left_outline = left_mid.java_copy();
+    g.append_child(right_mid);
+    g.append_child(left_mid);
+    right_outline.set_stroke(Some(Color::BLACK));
+    right_outline.set_fill(None);
+    left_outline.set_stroke(Some(Color::BLACK));
+    left_outline.set_fill(None);
+    g.append_child(right_outline);
+    g.append_child(left_outline);
+
+    let x = width / 2.0;
+    let mut y = height / 4.0;
+    let mut transform = Transform::rotate_instance_about(to_radians(90.0 + 15.0), x, y);
+    draw_face(
+        &mut g,
+        &mut transform,
+        &state.pieces[..12],
+        x,
+        y,
+        &color_scheme,
+    );
+    y *= 3.0;
+    let mut transform = Transform::rotate_instance_about(to_radians(-90.0 - 15.0), x, y);
+    draw_face(
+        &mut g,
+        &mut transform,
+        &state.pieces[12..],
+        x,
+        y,
+        &color_scheme,
+    );
+    g
+}
+
+fn draw_face(
+    g: &mut Svg,
+    transform: &mut Transform,
+    face: &[u8],
+    x: f64,
+    y: f64,
+    scheme: &[Option<Color>],
+) {
+    let mut ch = 0;
+    while ch < 12 {
+        if ch < 11 && face[ch] == face[ch + 1] {
+            ch += 1;
+        }
+        draw_piece(g, transform, face[ch], x, y, scheme);
+        ch += 1;
+    }
+}
+
+fn draw_piece(
+    g: &mut Svg,
+    transform: &mut Transform,
+    piece: u8,
+    x: f64,
+    y: f64,
+    scheme: &[Option<Color>],
+) {
+    let corner = is_corner_piece(piece);
+    let degree = 30 * if corner { 2 } else { 1 };
+    let mut p = if corner {
+        corner_poly(x, y)
+    } else {
+        wedge_poly(x, y)
+    };
+    let cls = piece_colors(piece, scheme);
+    for ch in (0..cls.len()).rev() {
+        let mut path = std::mem::replace(&mut p[ch], Element::path());
+        path.set_fill(cls[ch]);
+        path.set_stroke(Some(Color::BLACK));
+        path.set_transform(Some(transform));
+        g.append_child(path);
+    }
+    transform.rotate_about(to_radians(degree as f64), x, y);
+}
+
+fn is_corner_piece(piece: u8) -> bool {
+    (piece + if piece <= 7 { 0 } else { 1 }).is_multiple_of(2)
+}
+
+fn piece_colors(piece: u8, scheme: &[Option<Color>]) -> Vec<Option<Color>> {
+    let up = piece <= 7;
+    let top = if up { scheme[4] } else { scheme[5] };
+    if is_corner_piece(piece) {
+        let piece = if up { piece } else { 15 - piece } as usize;
+        let mut a = scheme[(piece / 2 + 3) % 4];
+        let mut b = scheme[piece / 2];
+        if !up {
+            std::mem::swap(&mut a, &mut b);
+        }
+        vec![top, a, b] // ordered counter-clockwise
+    } else {
+        let piece = if up { piece } else { 14 - piece } as usize;
+        vec![top, scheme[piece / 2]]
+    }
+}
+
+fn poly(points: &[(f64, f64)], x: f64, y: f64) -> Element {
+    let mut p = Element::path();
+    p.move_to(points[0].0, points[0].1);
+    for &(px, py) in &points[1..] {
+        p.line_to(px, py);
+    }
+    p.close_path();
+    p.translate(x, y);
+    p
+}
+
+fn wedge_poly(x: f64, y: f64) -> Vec<Element> {
+    let radius = RADIUS as f64;
+    let tempx = 3f64.sqrt() * radius / 2.0;
+    let tempy = radius / 2.0;
+    let m = MULTIPLIER;
+    vec![
+        poly(&[(0.0, 0.0), (radius, 0.0), (tempx, tempy)], x, y),
+        poly(
+            &[
+                (radius, 0.0),
+                (m * radius, 0.0),
+                (m * tempx, m * tempy),
+                (tempx, tempy),
+            ],
+            x,
+            y,
+        ),
+    ]
+}
+
+fn corner_poly(x: f64, y: f64) -> Vec<Element> {
+    let radius = RADIUS as f64;
+    let tempx = radius * (1.0 + to_radians(75.0).cos() / 2f64.sqrt());
+    let tempy = radius * to_radians(75.0).sin() / 2f64.sqrt();
+    let temp_x = radius / 2.0;
+    let temp_y = 3f64.sqrt() * radius / 2.0;
+    let m = MULTIPLIER;
+    vec![
+        poly(
+            &[(0.0, 0.0), (radius, 0.0), (tempx, tempy), (temp_x, temp_y)],
+            x,
+            y,
+        ),
+        poly(
+            &[
+                (radius, 0.0),
+                (m * radius, 0.0),
+                (m * tempx, m * tempy),
+                (tempx, tempy),
+            ],
+            x,
+            y,
+        ),
+        poly(
+            &[
+                (m * tempx, m * tempy),
+                (tempx, tempy),
+                (temp_x, temp_y),
+                (m * temp_x, m * temp_y),
+            ],
+            x,
+            y,
+        ),
+    ]
 }

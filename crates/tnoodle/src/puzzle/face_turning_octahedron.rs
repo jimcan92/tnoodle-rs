@@ -1,11 +1,13 @@
-//! Port of puzzle/FaceTurningOctahedronPuzzle.java (state model and scrambling).
-//! TODO(drawing phase): getDefaultColorScheme/getPreferredSize/drawScramble.
+//! Port of puzzle/FaceTurningOctahedronPuzzle.java (state model, scrambling
+//! and drawing).
 use crate::{
     fto3phase::{FtoCubie, Search},
     rng::JavaRandom,
     scrambles::{
-        java_string_map_order, Error, Puzzle, PuzzleState, PuzzleStateAndGenerator, ScrambleOptions,
+        java_string_map_order, ColorScheme, Error, Puzzle, PuzzleState, PuzzleStateAndGenerator,
+        ScrambleOptions,
     },
+    svglite::{Color, Dimension, Element, Svg},
 };
 
 const MOVE_NAMES: [&str; 16] = [
@@ -212,6 +214,37 @@ impl Puzzle for FaceTurningOctahedronPuzzle {
     fn solved_state(&self) -> FaceTurningOctahedronState {
         FaceTurningOctahedronState::solved()
     }
+    fn default_color_scheme(&self) -> Result<ColorScheme, Error> {
+        Ok(super::default_scheme(&[
+            ("B", Color::BLUE),
+            ("D", Color::YELLOW),
+            ("F", Color::GREEN),
+            ("L", Color::PURPLE),
+            ("R", Color::RED),
+            ("U", Color::WHITE),
+            ("BL", Color::ORANGE),
+            ("BR", Color::GRAY),
+        ]))
+    }
+    fn preferred_size(&self) -> Result<Dimension, Error> {
+        Ok(fto_preferred_size())
+    }
+    fn draw_state(
+        &self,
+        state: &FaceTurningOctahedronState,
+        scheme: &ColorScheme,
+    ) -> Result<Svg, Error> {
+        let mut svg = Element::svg(fto_preferred_size());
+        svg.set_stroke_style(1, 10, "round");
+        let colors: Vec<Option<Color>> = MOVE_NAMES[..8]
+            .iter()
+            .map(|f| scheme.get(f).copied())
+            .collect();
+        for (face, stickers) in state.image.iter().enumerate() {
+            draw_face(&mut svg, &colors, stickers, face > 3, face % 4);
+        }
+        Ok(svg)
+    }
     fn generate_random_moves(
         &self,
         r: &mut dyn JavaRandom,
@@ -228,5 +261,116 @@ impl Puzzle for FaceTurningOctahedronPuzzle {
             state,
             generator: scramble,
         })
+    }
+}
+
+/* Drawing (FaceTurningOctahedronPuzzle). */
+const STICKER_SIZE: i32 = 30;
+const CENTER_GAP_SIZE: i32 = 12;
+const FACE_GAP_SIZE: i32 = 3;
+const MARGIN: i32 = 5;
+
+fn fto_preferred_size() -> Dimension {
+    Dimension::new(
+        (3 * 2 * STICKER_SIZE) + CENTER_GAP_SIZE + (2 * MARGIN),
+        (3 * STICKER_SIZE) + (2 * MARGIN),
+    )
+}
+
+type Pt = [f64; 2];
+
+fn rotate_point(p: Pt, center: Pt) -> Pt {
+    let (x, y, h, k) = (p[0], p[1], center[0], center[1]);
+    [h - (y - k), k + (x - h)]
+}
+
+fn translate_point_right(p: Pt) -> Pt {
+    [
+        p[0] + (STICKER_SIZE * 3) as f64 + CENTER_GAP_SIZE as f64,
+        p[1],
+    ]
+}
+
+/// Barycentric interpolation with weights i/3 and j/3.
+fn face_point(a: Pt, b: Pt, c: Pt, i: i32, j: i32) -> Pt {
+    let b_weight = i as f64 / 3.0;
+    let c_weight = j as f64 / 3.0;
+    let a_weight = 1.0 - b_weight - c_weight;
+    [
+        a_weight * a[0] + b_weight * b[0] + c_weight * c[0],
+        a_weight * a[1] + b_weight * b[1] + c_weight * c[1],
+    ]
+}
+
+fn triangle(a: Pt, b: Pt, c: Pt) -> Element {
+    let mut p = Element::path();
+    p.move_to(a[0], a[1]);
+    p.line_to(b[0], b[1]);
+    p.line_to(c[0], c[1]);
+    p.close_path();
+    p
+}
+
+fn sticker(a: Pt, b: Pt, c: Pt, color: Option<Color>) -> Element {
+    let mut p = Element::path();
+    p.set_stroke(Some(Color::BLACK));
+    p.set_fill(color);
+    p.move_to(a[0], a[1]);
+    p.line_to(b[0], b[1]);
+    p.line_to(c[0], c[1]);
+    p.close_path();
+    p
+}
+
+fn draw_face(
+    svg: &mut Svg,
+    scheme: &[Option<Color>],
+    sticker_colors: &[i32; 9],
+    right_side: bool,
+    direction: usize,
+) {
+    let m = MARGIN as f64;
+    let half = STICKER_SIZE as f64 * 1.5;
+    let gap = FACE_GAP_SIZE as f64;
+    let mut a = [m + half, m + half - gap];
+    let mut b = [m, (MARGIN - FACE_GAP_SIZE) as f64];
+    let mut c = [
+        (3 * STICKER_SIZE + MARGIN) as f64,
+        (MARGIN - FACE_GAP_SIZE) as f64,
+    ];
+    let center = [m + half, m + half];
+    for _ in 0..direction {
+        a = rotate_point(a, center);
+        b = rotate_point(b, center);
+        c = rotate_point(c, center);
+    }
+    if right_side {
+        a = translate_point_right(a);
+        b = translate_point_right(b);
+        c = translate_point_right(c);
+    }
+    let mut outline = triangle(a, b, c);
+    outline.set_fill(Some(Color::WHITE));
+    outline.set_stroke(Some(Color::BLACK));
+    svg.append_child(outline);
+    let mut sticker_index = 0;
+    let mut next_color = || {
+        let color = scheme[sticker_colors[sticker_index] as usize];
+        sticker_index += 1;
+        color
+    };
+    for i in 0..3 {
+        for j in 0..3 - i {
+            if i + j < 2 {
+                let p0 = face_point(a, b, c, i + 1, j);
+                let p1 = face_point(a, b, c, i, j + 1);
+                let p2 = face_point(a, b, c, i + 1, j + 1);
+                svg.append_child(sticker(p0, p1, p2, next_color()));
+            }
+            let p0 = face_point(a, b, c, i, j);
+            let p1 = face_point(a, b, c, i + 1, j);
+            let p2 = face_point(a, b, c, i, j + 1);
+            svg.append_child(sticker(p0, p1, p2, next_color()));
+        }
     }
 }

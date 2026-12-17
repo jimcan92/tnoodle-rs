@@ -11,8 +11,8 @@
 //! virtual-clock / fixed-solver-RNG mode (see PROGRESS.md A8).
 //!
 //! `--svg` prints each scramble followed by its SVG drawing on the next lines
-//! (TNoodle's `drawScramble(scramble, null)`, default colour scheme). Puzzles
-//! whose drawing is not ported yet fail with "not yet drawable".
+//! (TNoodle's `drawScramble(scramble, null)`, default colour scheme); every
+//! puzzle key is drawable.
 //!
 //! `333mbf` prints `--attempts` multi-blind attempts (default 1) separated by
 //! a blank line, one 333ni scramble per cube line (PROGRESS.md A13).

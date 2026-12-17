@@ -131,3 +131,11 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
   svglite/ files): JDK 17 Double.toString port (8039 oracle cases), JavaHashMap, svglite, Puzzle drawing API
   (NotYetDrawable for 14b puzzles), cube drawings, CLI --svg. SVG 33/33 deterministic + 33/33 upstream.
   Manager re-ran verify.sh (103/103, 18 checks OK), clippy clean, fmt clean, wasm32 lib build OK.
+- 2026-12-17: Phase 14b done by claude-backend-tnoodle-svg: pyram/skewb/minx/sq1/clock/fto drawings, all 17 keys draw;
+  SVG fixtures 3/3 per key per set; extra Java oracle (tests/reference/SvgOracle.java, ignored test) 21/21 per key.
+  wasm drawScramble + smoke 56/56; wasm 516 KB -> 666 KB (241 KB gzip). Manager re-ran verify.sh 110/110, smoke 56/56,
+  clippy/fmt clean. ALL PHASES (incl. extra 14) DONE.
+- A15. Megaminx SVG face order comes from a Java HashMap<Face,Path> keyed by enum identity hash -> not stable across
+  JVMs upstream; port hard-codes the fixture order (FACE_DRAW_ORDER). wasm32 libm sin(toRadians(240)) is 1 ulp off
+  glibc/Java (-0.8660254037844385 vs ...384), so wasm clock SVGs differ in that token only (smoke test tolerates exactly
+  that); native exactness assumes glibc libm. Fix if needed: correctly rounded sin/cos.

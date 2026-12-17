@@ -94,12 +94,9 @@ fn cube_drawing_api() {
 }
 
 #[test]
-fn other_puzzles_not_yet_drawable() {
-    for key in ["pyram", "sq1", "minx", "clock", "skewb", "fto"] {
-        let p = registry::get(key).unwrap();
-        assert!(
-            matches!(p.draw_scramble_svg(""), Err(Error::NotYetDrawable(_))),
-            "{key}"
-        );
+fn every_registry_puzzle_draws() {
+    for p in registry::PuzzleRegistry::ALL {
+        let svg = p.get().unwrap().draw_scramble_svg("").unwrap();
+        assert!(svg.starts_with("<svg "), "{}", p.key());
     }
 }

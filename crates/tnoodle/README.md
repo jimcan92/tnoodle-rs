@@ -125,8 +125,20 @@ Drawing API on `Puzzle` (and object-safe on `DynPuzzle`):
 `draw_scramble(scramble, Option<&ColorScheme>) -> Svg` and
 `draw_scramble_svg(scramble) -> String` (= Java `drawScramble(s, null).toString()`).
 Puzzles implement three hooks (`default_color_scheme`, `preferred_size`,
-`draw_state`); the defaults return `Error::NotYetDrawable`. All NxN cube keys
-(222-777, 444fast, 333ni/444ni/555ni, 333fm) draw; the others are phase 14b.
+`draw_state`); the defaults return `Error::NotYetDrawable` (kept for puzzles
+added later). All 17 registry keys draw (cubes in 14a; pyram, skewb, minx,
+sq1, clock, fto in 14b), byte-identical to the fixtures.
+
+Megaminx caveat: upstream iterates a `HashMap<Face, Path>` whose enum keys
+hash by JVM identity hash, so the order of the 12 face groups in Java's SVG
+depends on the JVM run (same elements, different order). The port uses the
+order of every fixture SVG (DR, B, DBL, U, BL, R, L, DL, F, BR, DBR, D);
+`tests/reference/SvgOracle.java` run in another JVM context produced another
+order, with otherwise identical elements.
+
+Extra reference data: `tests/reference/SvgOracle.java` draws the solved state
+and 20 random walks per key; `svg_others::svg_oracle_file` (ignored, needs
+`TNOODLE_SVG_ORACLE=<file>`) compares them (see the file header).
 Java's `parseColorScheme` returns `null` on bad input; here that is
 `Error::InvalidColorScheme`. Colours parsed from hex have alpha 0, as in Java.
 

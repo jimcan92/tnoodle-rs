@@ -1,11 +1,13 @@
-//! Port of puzzle/PyraminxPuzzle.java (state model and scrambling).
-//! TODO(drawing phase): getDefaultColorScheme/getPreferredSize/drawScramble.
+//! Port of puzzle/PyraminxPuzzle.java (state model, scrambling and drawing).
 use super::pyraminx_solver::{
     pack_corner_orient, pack_edge_orient, pack_edge_perm, PyraminxSolver, PyraminxSolverState,
 };
 use crate::{
     rng::JavaRandom,
-    scrambles::{Error, Puzzle, PuzzleState, PuzzleStateAndGenerator, ScrambleOptions},
+    scrambles::{
+        ColorScheme, Error, Puzzle, PuzzleState, PuzzleStateAndGenerator, ScrambleOptions,
+    },
+    svglite::{Color, Dimension, Element, Point2D, Svg},
 };
 
 pub const PYRAMINX_MIN_SCRAMBLE_LENGTH: i32 = 11;
@@ -210,6 +212,24 @@ impl Puzzle for PyraminxPuzzle {
     fn solved_state(&self) -> PyraminxState {
         PyraminxState::solved()
     }
+    fn default_color_scheme(&self) -> Result<ColorScheme, Error> {
+        Ok(super::default_scheme(&[
+            ("F", Color::GREEN),
+            ("D", Color::YELLOW),
+            ("L", Color::RED),
+            ("R", Color::BLUE),
+        ]))
+    }
+    fn preferred_size(&self) -> Result<Dimension, Error> {
+        Ok(pyraminx_image_size())
+    }
+    fn draw_state(&self, state: &PyraminxState, scheme: &ColorScheme) -> Result<Svg, Error> {
+        let mut svg = Element::svg(pyraminx_image_size());
+        svg.set_stroke_style(2, 10, "round");
+        let scheme = super::scheme_colors(scheme, "FDLR");
+        draw_minx(&mut svg, &scheme, &state.image);
+        Ok(svg)
+    }
     fn solve_in(&self, state: &PyraminxState, n: i32) -> Result<Option<String>, Error> {
         self.solve_in_with(state, n, false)
     }
@@ -255,4 +275,133 @@ impl Puzzle for PyraminxPuzzle {
             }
         }
     }
+}
+
+/* Drawing (PyraminxPuzzle "Functions to display the puzzle"). */
+const PIECE_SIZE: i32 = 30;
+const GAP: i32 = 5;
+
+fn pyraminx_image_size() -> Dimension {
+    Dimension::new(
+        2 * 3 * PIECE_SIZE + 4 * GAP,
+        (2.0 * 1.5 * 3f64.sqrt() * PIECE_SIZE as f64 + (3 * GAP) as f64) as i32,
+    )
+}
+
+fn draw_minx(g: &mut Svg, scheme: &[Option<Color>], image: &[[u8; 9]; 4]) {
+    let (gap, piece) = (GAP as f64, PIECE_SIZE as f64);
+    let sqrt3 = 3f64.sqrt();
+    let x0 = (2 * GAP + 3 * PIECE_SIZE) as f64;
+    draw_triangle(g, x0, gap + sqrt3 * piece, true, &image[0], scheme);
+    draw_triangle(
+        g,
+        x0,
+        (2 * GAP) as f64 + 2.0 * sqrt3 * piece,
+        false,
+        &image[1],
+        scheme,
+    );
+    draw_triangle(
+        g,
+        gap + 1.5 * piece,
+        gap + sqrt3 / 2.0 * piece,
+        false,
+        &image[2],
+        scheme,
+    );
+    draw_triangle(
+        g,
+        (3 * GAP) as f64 + 4.5 * piece,
+        gap + sqrt3 / 2.0 * piece,
+        false,
+        &image[3],
+        scheme,
+    );
+}
+
+fn draw_triangle(g: &mut Svg, x: f64, y: f64, up: bool, state: &[u8; 9], scheme: &[Option<Color>]) {
+    let mut p = triangle(up);
+    p.translate(x, y);
+    let mut xpoints = [0.0; 3];
+    let mut ypoints = [0.0; 3];
+    for (ch, c) in p.path_commands().iter().take(3).enumerate() {
+        xpoints[ch] = c.coords[0];
+        ypoints[ch] = c.coords[1];
+    }
+    let (third, two_thirds) = (1.0 / 3.0, 2.0 / 3.0);
+    let mut xs = [0.0; 6];
+    let mut ys = [0.0; 6];
+    for i in 0..3 {
+        xs[i] = third * xpoints[(i + 1) % 3] + two_thirds * xpoints[i];
+        ys[i] = third * ypoints[(i + 1) % 3] + two_thirds * ypoints[i];
+        xs[i + 3] = two_thirds * xpoints[(i + 1) % 3] + third * xpoints[i];
+        ys[i + 3] = two_thirds * ypoints[(i + 1) % 3] + third * ypoints[i];
+    }
+    let mut ps: Vec<Element> = (0..9).map(|_| Element::path()).collect();
+    let center = line_intersection(xs[0], ys[0], xs[4], ys[4], xs[2], ys[2], xs[3], ys[3]);
+    for i in 0..3 {
+        let j = 3 + (2 + i) % 3;
+        let p = &mut ps[3 * i];
+        p.move_to(xpoints[i], ypoints[i]);
+        p.line_to(xs[i], ys[i]);
+        p.line_to(xs[j], ys[j]);
+        p.close_path();
+        let p = &mut ps[3 * i + 1];
+        p.move_to(xs[i], ys[i]);
+        p.line_to(xs[j], ys[j]);
+        p.line_to(center.x, center.y);
+        p.close_path();
+        let p = &mut ps[3 * i + 2];
+        p.move_to(xs[i], ys[i]);
+        p.line_to(xs[i + 3], ys[i + 3]);
+        p.line_to(center.x, center.y);
+        p.close_path();
+    }
+    for (i, mut sticker) in ps.into_iter().enumerate() {
+        sticker.set_fill(scheme[state[i] as usize]);
+        sticker.set_stroke(Some(Color::BLACK));
+        g.append_child(sticker);
+    }
+}
+
+fn triangle(pointup: bool) -> Element {
+    let rad = (3f64.sqrt() * PIECE_SIZE as f64) as i32 as f64;
+    let mut angs = [7.0 / 6.0, 11.0 / 6.0, 0.5];
+    for a in &mut angs {
+        if pointup {
+            *a += 1.0 / 3.0;
+        }
+        *a *= std::f64::consts::PI;
+    }
+    let mut p = Element::path();
+    for (ch, a) in angs.iter().enumerate() {
+        let (x, y) = (rad * a.cos(), rad * a.sin());
+        if ch == 0 {
+            p.move_to(x, y);
+        } else {
+            p.line_to(x, y);
+        }
+    }
+    p.close_path();
+    p
+}
+
+#[allow(clippy::too_many_arguments)]
+fn line_intersection(
+    x1: f64,
+    y1: f64,
+    x2: f64,
+    y2: f64,
+    x3: f64,
+    y3: f64,
+    x4: f64,
+    y4: f64,
+) -> Point2D {
+    let det = |a: f64, b: f64, c: f64, d: f64| a * d - b * c;
+    Point2D::new(
+        det(det(x1, y1, x2, y2), x1 - x2, det(x3, y3, x4, y4), x3 - x4)
+            / det(x1 - x2, y1 - y2, x3 - x4, y3 - y4),
+        det(det(x1, y1, x2, y2), y1 - y2, det(x3, y3, x4, y4), y3 - y4)
+            / det(x1 - x2, y1 - y2, x3 - x4, y3 - y4),
+    )
 }

@@ -1,10 +1,12 @@
-//! Port of puzzle/MegaminxPuzzle.java (sticker image model and Pochmann-style scrambles).
-//! TODO(drawing phase): getDefaultColorScheme/getPreferredSize/getFaceBoundaries/drawScramble.
+//! Port of puzzle/MegaminxPuzzle.java (sticker image model, Pochmann-style
+//! scrambles and drawing).
 use crate::{
     rng::JavaRandom,
     scrambles::{
-        java_string_map_order, Error, Puzzle, PuzzleState, PuzzleStateAndGenerator, ScrambleOptions,
+        java_string_map_order, ColorScheme, Error, Puzzle, PuzzleState, PuzzleStateAndGenerator,
+        ScrambleOptions,
     },
+    svglite::{d2s, Color, Dimension, Element, Point2D, Svg},
 };
 
 /// MegaminxPuzzle.Face, in Java ordinal order.
@@ -371,6 +373,47 @@ impl Puzzle for MegaminxPuzzle {
     fn solved_state(&self) -> MegaminxState {
         MegaminxState::solved()
     }
+    fn default_color_scheme(&self) -> Result<ColorScheme, Error> {
+        Ok(super::default_scheme(&[
+            ("U", Color::WHITE),
+            ("BL", Color::YELLOW_GOLD),
+            ("BR", Color::BLUE_NAVY),
+            ("R", Color::RED_VERMILION),
+            ("F", Color::GREEN_DARK),
+            ("L", Color::PURPLE_ORCHID),
+            ("D", Color::GRAY_MEDIUM),
+            ("DR", Color::YELLOW_CREAM),
+            ("DBR", Color::PINK),
+            ("B", Color::GREEN_LIME),
+            ("DBL", Color::ORANGE_TANGERINE),
+            ("DL", Color::BLUE_SKY),
+        ]))
+    }
+    fn preferred_size(&self) -> Result<Dimension, Error> {
+        Ok(megaminx_image_size())
+    }
+    fn draw_state(&self, state: &MegaminxState, scheme: &ColorScheme) -> Result<Svg, Error> {
+        let mut svg = Element::svg(megaminx_image_size());
+        let geometry = Geometry::new();
+        for face in FACE_DRAW_ORDER {
+            let f = face as usize;
+            let rotate_counter_clockwise = match f {
+                0 => 0,
+                1..=5 => 1,
+                _ => 2,
+            };
+            let label = matches!(face, MegaminxFace::U | MegaminxFace::F).then(|| face.name());
+            draw_pentagon(
+                &mut svg,
+                &geometry.face_boundary(face),
+                &state.image[f],
+                rotate_counter_clockwise,
+                label,
+                scheme,
+            );
+        }
+        Ok(svg)
+    }
     /// Pochmann scramble: 7 lines of 10 R±±/D±± moves, each ending in U or U'.
     fn generate_random_moves(
         &self,
@@ -402,5 +445,258 @@ impl Puzzle for MegaminxPuzzle {
             state,
             generator: scramble,
         })
+    }
+}
+
+/* Drawing (MegaminxPuzzle "Functions to display the puzzle"). */
+const GAP: i32 = 2;
+const MINX_RAD: i32 = 30;
+
+/// Iteration order of Java's `HashMap<Face, Path>` in drawMinx. Enum keys
+/// hash by JVM identity hash, so the order is not derivable from the source;
+/// this is the order in every fixture SVG (both sets, generated in separate
+/// JVMs, all identical).
+const FACE_DRAW_ORDER: [MegaminxFace; 12] = [
+    MegaminxFace::DR,
+    MegaminxFace::B,
+    MegaminxFace::DBL,
+    MegaminxFace::U,
+    MegaminxFace::BL,
+    MegaminxFace::R,
+    MegaminxFace::L,
+    MegaminxFace::DL,
+    MegaminxFace::F,
+    MegaminxFace::BR,
+    MegaminxFace::DBR,
+    MegaminxFace::D,
+];
+
+fn megaminx_image_size() -> Dimension {
+    use std::f64::consts::PI;
+    let unfold_height = 2.0 + 3.0 * (0.3 * PI).sin() + (0.1 * PI).sin();
+    let unfold_width = 4.0 * (0.1 * PI).cos() + 2.0 * (0.3 * PI).cos();
+    Dimension::new(
+        (unfold_width * 2.0 * MINX_RAD as f64 + (3 * GAP) as f64) as i32,
+        (unfold_height * MINX_RAD as f64 + (2 * GAP) as f64) as i32,
+    )
+}
+
+/// The instance fields used by getFaceBoundaries.
+struct Geometry {
+    x: f64,
+    a: f64,
+    b: f64,
+    c: f64,
+    d: f64,
+    e: f64,
+    left_center_x: f64,
+    left_center_y: f64,
+    shift: f64,
+}
+
+impl Geometry {
+    fn new() -> Self {
+        use std::f64::consts::PI;
+        let rad = MINX_RAD as f64;
+        let gap = GAP as f64;
+        let x = rad * (2.0 * (1.0 - (0.6 * PI).cos())).sqrt();
+        let a = rad * (0.1 * PI).cos();
+        let b = x * (0.1 * PI).cos();
+        let c = x * (0.3 * PI).cos();
+        let d = x * (0.1 * PI).sin();
+        let e = x * (0.3 * PI).sin();
+        let left_center_x = gap + a + b + d / 2.0;
+        let left_center_y = gap + x + rad - d;
+        let f = (0.1 * PI).cos();
+        let gg = (0.2 * PI).cos();
+        let magic_shift_number = d * 0.6 + rad * (f + gg);
+        let shift = left_center_x + magic_shift_number;
+        Self {
+            x,
+            a,
+            b,
+            c,
+            d,
+            e,
+            left_center_x,
+            left_center_y,
+            shift,
+        }
+    }
+
+    /// getFaceBoundaries().get(face).
+    fn face_boundary(&self, face: MegaminxFace) -> Element {
+        use MegaminxFace::*;
+        let Self {
+            x,
+            a,
+            b,
+            c,
+            d,
+            e,
+            left_center_x: lx,
+            left_center_y: ly,
+            shift,
+        } = *self;
+        let (gap, rad) = (GAP as f64, MINX_RAD as f64);
+        let (px, py, up) = match face {
+            U => (lx, ly, true),
+            BL => (lx - c, ly - e, false),
+            BR => (lx + c, ly - e, false),
+            R => (lx + b, ly + d, false),
+            F => (lx, ly + x, false),
+            L => (lx - b, ly + d, false),
+            D => (shift + gap + a + b, gap + x + rad, false),
+            DR => (shift + gap + a + b - c, gap + x + e + rad, true),
+            DBR => (shift + gap + a, gap + x - d + rad, true),
+            B => (shift + gap + a + b, gap + rad, true),
+            DBL => (shift + gap + a + 2.0 * b, gap + x - d + rad, true),
+            DL => (shift + gap + a + b + c, gap + x + e + rad, true),
+        };
+        let mut p = pentagon(up);
+        p.translate(px, py);
+        p
+    }
+}
+
+fn pentagon(pointup: bool) -> Element {
+    let mut angs = [1.3, 1.7, 0.1, 0.5, 0.9];
+    for a in &mut angs {
+        if pointup {
+            *a -= 0.2;
+        }
+        *a *= std::f64::consts::PI;
+    }
+    let rad = MINX_RAD as f64;
+    let pts: Vec<(f64, f64)> = angs
+        .iter()
+        .map(|a| (rad * a.cos(), rad * a.sin()))
+        .collect();
+    let mut p = Element::path();
+    p.move_to(pts[0].0, pts[0].1);
+    for &(x, y) in &pts[1..] {
+        p.line_to(x, y);
+    }
+    p.line_to(pts[0].0, pts[0].1);
+    p.close_path();
+    p
+}
+
+#[allow(clippy::too_many_arguments)]
+fn line_intersection(
+    x1: f64,
+    y1: f64,
+    x2: f64,
+    y2: f64,
+    x3: f64,
+    y3: f64,
+    x4: f64,
+    y4: f64,
+) -> Point2D {
+    let det = |a: f64, b: f64, c: f64, d: f64| a * d - b * c;
+    Point2D::new(
+        det(det(x1, y1, x2, y2), x1 - x2, det(x3, y3, x4, y4), x3 - x4)
+            / det(x1 - x2, y1 - y2, x3 - x4, y3 - y4),
+        det(det(x1, y1, x2, y2), y1 - y2, det(x3, y3, x4, y4), y3 - y4)
+            / det(x1 - x2, y1 - y2, x3 - x4, y3 - y4),
+    )
+}
+
+fn draw_pentagon(
+    g: &mut Svg,
+    p: &Element,
+    state: &[u8; 11],
+    rotate_counter_clockwise: usize,
+    label: Option<&str>,
+    scheme: &ColorScheme,
+) {
+    let mut xpoints = [0.0; 5];
+    let mut ypoints = [0.0; 5];
+    for (ch, c) in p.path_commands().iter().take(5).enumerate() {
+        xpoints[ch] = c.coords[0];
+        ypoints[ch] = c.coords[1];
+    }
+    let mut xs = [0.0; 10];
+    let mut ys = [0.0; 10];
+    for i in 0..5 {
+        xs[i] = 0.4 * xpoints[(i + 1) % 5] + 0.6 * xpoints[i];
+        ys[i] = 0.4 * ypoints[(i + 1) % 5] + 0.6 * ypoints[i];
+        xs[i + 5] = 0.6 * xpoints[(i + 1) % 5] + 0.4 * xpoints[i];
+        ys[i + 5] = 0.6 * ypoints[(i + 1) % 5] + 0.4 * ypoints[i];
+    }
+    let mut ps: Vec<Element> = (0..11).map(|_| Element::path()).collect();
+    let mut intpent = [Point2D::new(0.0, 0.0); 5];
+    for i in 0..5 {
+        let (j, k) = (5 + (3 + i) % 5, 5 + (4 + i) % 5);
+        intpent[i] = line_intersection(
+            xs[i],
+            ys[i],
+            xs[j],
+            ys[j],
+            xs[(i + 1) % 5],
+            ys[(i + 1) % 5],
+            xs[k],
+            ys[k],
+        );
+        if i == 0 {
+            ps[10].move_to(intpent[i].x, intpent[i].y);
+        } else {
+            ps[10].line_to(intpent[i].x, intpent[i].y);
+        }
+    }
+    ps[10].close_path();
+    for i in 0..5 {
+        let k = 5 + (4 + i) % 5;
+        let p = &mut ps[2 * i];
+        p.move_to(xpoints[i], ypoints[i]);
+        p.line_to(xs[i], ys[i]);
+        p.line_to(intpent[i].x, intpent[i].y);
+        p.line_to(xs[k], ys[k]);
+        p.close_path();
+        let p = &mut ps[2 * i + 1];
+        p.move_to(xs[i], ys[i]);
+        p.line_to(xs[i + 5], ys[i + 5]);
+        p.line_to(intpent[(i + 1) % 5].x, intpent[(i + 1) % 5].y);
+        p.line_to(intpent[i].x, intpent[i].y);
+        p.close_path();
+    }
+    for (i, mut p) in ps.into_iter().enumerate() {
+        let j = if i < 10 {
+            (i + 2 * rotate_counter_clockwise) % 10
+        } else {
+            i
+        };
+        p.set_stroke(Some(Color::BLACK));
+        let face = MegaminxFace::ALL[state[j] as usize].name();
+        p.set_fill(scheme.get(face).copied());
+        g.append_child(p);
+    }
+    if let Some(label) = label {
+        let mut center_x = 0.0;
+        let mut center_y = 0.0;
+        let mut min_height = f64::MAX;
+        // Java's Double.MIN_VALUE: the smallest positive double.
+        let mut max_height = f64::from_bits(1);
+        for pt in &intpent {
+            center_x += pt.x;
+            center_y += pt.y;
+            if pt.y < min_height {
+                min_height = pt.y;
+            }
+            if pt.y > max_height {
+                max_height = pt.y;
+            }
+        }
+        center_x /= intpent.len() as f64;
+        center_y /= intpent.len() as f64;
+        let mut text = Element::text(label, center_x, center_y);
+        text.set_style("font-family", "sans-serif");
+        text.set_attribute("text-anchor", "middle");
+        let pentagon_height = (max_height - min_height).abs();
+        // Math.round(double) returns a long, printed back as a double. The
+        // value is >= 0, where Java's round-half-up equals f64::round.
+        let vertical_shift_px = (pentagon_height * 0.2).round();
+        text.set_attribute("dy", format!("{}px", d2s(vertical_shift_px)));
+        g.append_child(text);
     }
 }

@@ -1,4 +1,22 @@
 //! Puzzle implementations from tnoodle-lib's puzzle package.
+use crate::{java::JavaHashMap, scrambles::ColorScheme, svglite::Color};
+
+/// `new HashMap<>(defaultColorScheme)` for a static scheme filled in `entries` order.
+pub(crate) fn default_scheme(entries: &[(&str, Color)]) -> ColorScheme {
+    let mut scheme = JavaHashMap::new();
+    for &(face, color) in entries {
+        scheme.put(face, color);
+    }
+    JavaHashMap::copy_of(&scheme)
+}
+
+/// `colorScheme.get("<faces>".charAt(i) + "")` for every i (`None` = Java null).
+pub(crate) fn scheme_colors(scheme: &ColorScheme, faces: &str) -> Vec<Option<Color>> {
+    faces
+        .chars()
+        .map(|c| scheme.get(&c.to_string()).copied())
+        .collect()
+}
 pub mod clock;
 pub mod cube;
 pub mod face_turning_octahedron;

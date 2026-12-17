@@ -1,12 +1,14 @@
-//! Port of puzzle/SkewbPuzzle.java (state model and scrambling).
-//! TODO(drawing phase): getDefaultColorScheme/getPreferredSize/drawScramble.
+//! Port of puzzle/SkewbPuzzle.java (state model, scrambling and drawing).
 use super::skewb_solver::{
     pack_center_perm, pack_corner_orient, pack_corner_perm, SkewbSolver, SkewbSolverState,
     FREE_CORNER_PERM,
 };
 use crate::{
     rng::JavaRandom,
-    scrambles::{Error, Puzzle, PuzzleState, PuzzleStateAndGenerator, ScrambleOptions},
+    scrambles::{
+        ColorScheme, Error, Puzzle, PuzzleState, PuzzleStateAndGenerator, ScrambleOptions,
+    },
+    svglite::{d2s, Color, Dimension, Element, Svg, Transform},
 };
 
 pub const SKEWB_MIN_SCRAMBLE_LENGTH: i32 = 11;
@@ -225,6 +227,33 @@ impl Puzzle for SkewbPuzzle {
     fn solved_state(&self) -> SkewbState {
         SkewbState::solved()
     }
+    fn default_color_scheme(&self) -> Result<ColorScheme, Error> {
+        Ok(super::default_scheme(&[
+            ("U", Color::WHITE),
+            ("R", Color::BLUE),
+            ("F", Color::RED),
+            ("D", Color::YELLOW),
+            ("L", Color::GREEN),
+            ("B", Color::ORANGE),
+        ]))
+    }
+    fn preferred_size(&self) -> Result<Dimension, Error> {
+        Ok(skewb_preferred_size())
+    }
+    fn draw_state(&self, state: &SkewbState, scheme: &ColorScheme) -> Result<Svg, Error> {
+        let mut g = Element::svg(skewb_preferred_size());
+        let scheme = super::scheme_colors(scheme, "URFDLB");
+        let position = face_trans();
+        for (face, trans) in position.iter().enumerate() {
+            for (i, mut p) in face_paths().into_iter().enumerate() {
+                p.transform(trans);
+                p.set_fill(scheme[state.image[face][i] as usize]);
+                p.set_stroke(Some(Color::BLACK));
+                g.append_child(p);
+            }
+        }
+        Ok(g)
+    }
     fn solve_in(&self, state: &SkewbState, n: i32) -> Result<Option<String>, Error> {
         self.solve_in_with(state, n, false)
     }
@@ -265,4 +294,100 @@ impl Puzzle for SkewbPuzzle {
             }
         }
     }
+}
+
+/* Drawing (SkewbPuzzle "Functions to display the puzzle"). */
+const PIECE_SIZE: i32 = 30;
+const GAP: i32 = 3;
+
+fn sq3d2() -> f64 {
+    3f64.sqrt() / 2.0
+}
+
+fn skewb_preferred_size() -> Dimension {
+    Dimension::new(
+        (((3 * GAP + 8 * PIECE_SIZE + 1) as f64) * sq3d2()).ceil() as i32,
+        ((2 * GAP + 6 * PIECE_SIZE + 1) as f64).ceil() as i32,
+    )
+}
+
+/// SkewbPuzzle.getFaceTrans.
+fn face_trans() -> [Transform; 6] {
+    let s = sq3d2();
+    let ps = PIECE_SIZE as f64;
+    let gap = GAP as f64;
+    let half = (PIECE_SIZE / 2) as f64;
+    let neg_half = (-PIECE_SIZE / 2) as f64;
+    [
+        Transform::new(
+            ps * s,
+            neg_half,
+            ps * s,
+            half,
+            ((PIECE_SIZE * 4) as f64 + gap * 1.5) * s,
+            ps,
+        ),
+        Transform::new(
+            ps * s,
+            neg_half,
+            0.0,
+            ps,
+            ((PIECE_SIZE * 7 + GAP * 3) as f64) * s,
+            ps * 1.5,
+        ),
+        Transform::new(
+            ps * s,
+            neg_half,
+            0.0,
+            ps,
+            ((PIECE_SIZE * 5 + GAP * 2) as f64) * s,
+            ps * 2.5 + 0.5 * gap,
+        ),
+        Transform::new(
+            0.0,
+            ps,
+            (-PIECE_SIZE) as f64 * s,
+            neg_half,
+            ((PIECE_SIZE * 3 + GAP) as f64) * s,
+            ps * 4.5 + 1.5 * gap,
+        ),
+        Transform::new(
+            ps * s,
+            half,
+            0.0,
+            ps,
+            ((PIECE_SIZE * 3 + GAP) as f64) * s,
+            ps * 2.5 + 0.5 * gap,
+        ),
+        Transform::new(ps * s, half, 0.0, ps, ps * s, ps * 1.5),
+    ]
+}
+
+/// SkewbState.getFacePaths: a square face with corners (+-1, +-1).
+fn face_paths() -> Vec<Element> {
+    let pts: [&[(f64, f64)]; 5] = [
+        &[(-1.0, 0.0), (0.0, 1.0), (1.0, 0.0), (0.0, -1.0)],
+        &[(-1.0, 0.0), (-1.0, -1.0), (0.0, -1.0)],
+        &[(0.0, -1.0), (1.0, -1.0), (1.0, 0.0)],
+        &[(-1.0, 0.0), (-1.0, 1.0), (0.0, 1.0)],
+        &[(0.0, 1.0), (1.0, 1.0), (1.0, 0.0)],
+    ];
+    pts.iter()
+        .map(|pts| {
+            let mut p = Element::path();
+            p.set_attribute(
+                "stroke-width",
+                format!("{}px", d2s(1.0 / PIECE_SIZE as f64)),
+            );
+            for (i, &(x, y)) in pts.iter().enumerate() {
+                if i == 0 {
+                    p.move_to(x, y);
+                } else {
+                    p.line_to(x, y);
+                }
+            }
+            p.close_path();
+            p
+        })
+        .collect()
 }

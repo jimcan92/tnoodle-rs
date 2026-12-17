@@ -132,3 +132,11 @@ pub fn seeded_multi_bld(
     )
     .map_err(err)
 }
+
+/// `Puzzle.drawScramble(scramble, null).toString()`: the SVG drawing of
+/// `scramble` applied to the solved puzzle, default colour scheme,
+/// byte-identical to TNoodle. Throws for an invalid scramble.
+#[wasm_bindgen(js_name = drawScramble)]
+pub fn draw_scramble(key: &str, scramble: &str) -> Result<String, JsError> {
+    puzzle(key)?.draw_scramble_svg(scramble).map_err(err)
+}

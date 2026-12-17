@@ -22,6 +22,34 @@ function generate() {
   return count === 1 ? [tnoodle.scramble(key)] : tnoodle.scrambles(key, count);
 }
 
+// One list item: the scramble text and, below it, its drawing (TNoodle's
+// drawScramble SVG, shown through an <img> data URL). Multi-blind attempts
+// hold several 333ni scrambles, one per line; each line gets its own image.
+function scrambleItem(key, scramble) {
+  const li = document.createElement("li");
+  li.append(Object.assign(document.createElement("div"), { textContent: scramble }));
+  const drawKey = key === MBLD ? "333ni" : key;
+  const parts = key === MBLD ? scramble.split("\n") : [scramble];
+  const images = document.createElement("div");
+  images.className = "images";
+  for (const part of parts) {
+    try {
+      const svg = tnoodle.drawScramble(drawKey, part);
+      images.append(Object.assign(document.createElement("img"), {
+        src: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg),
+        alt: `${drawKey} scramble drawing`,
+      }));
+    } catch (e) {
+      images.append(Object.assign(document.createElement("span"), {
+        className: "error",
+        textContent: e instanceof Error ? e.message : String(e),
+      }));
+    }
+  }
+  li.append(images);
+  return li;
+}
+
 async function main() {
   const t0 = performance.now();
   await init();
@@ -42,9 +70,10 @@ async function main() {
     setTimeout(() => {
       const start = performance.now();
       try {
+        const key = $("puzzle").value;
         const list = generate();
         const ms = performance.now() - start;
-        $("out").replaceChildren(...list.map((s) => Object.assign(document.createElement("li"), { textContent: s })));
+        $("out").replaceChildren(...list.map((s) => scrambleItem(key, s)));
         setStatus(`${list.length} scramble(s) in ${ms.toFixed(0)} ms (${(ms / list.length).toFixed(1)} ms each).`);
       } catch (e) {
         setStatus(e instanceof Error ? e.message : String(e), true);
