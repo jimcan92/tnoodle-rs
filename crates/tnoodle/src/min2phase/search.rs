@@ -161,12 +161,68 @@ pub fn solution_with_clock(
         }
         is_axis_restricted = true;
     }
+    run_search(
+        facelets,
+        max_depth,
+        probe_max,
+        probe_min,
+        verbose,
+        clock,
+        true,
+        first_move_filter,
+        last_move_filter,
+        is_axis_restricted,
+    )
+    .0
+}
+
+/// Plain `cs.min2phase.Search.solution(facelets, maxDepth, probeMax, probeMin,
+/// verbose)` (not SearchWCA): limited by the number of phase-2 probes, so it is
+/// deterministic. Returns the solution (or "Error N") and `length()` (`sol`).
+/// Moves are separated by single spaces (Java's base class pads "U " to two
+/// characters; callers that parse with threephase's `tomove` see no difference).
+pub fn solution(
+    facelets: &str,
+    max_depth: i32,
+    probe_max: i64,
+    probe_min: i64,
+    verbose: i32,
+) -> (String, i32) {
+    init();
+    run_search(
+        facelets,
+        max_depth,
+        probe_max,
+        probe_min,
+        verbose,
+        &mut VirtualClock::default(),
+        false,
+        [0; 6],
+        [0; 6],
+        false,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_search(
+    facelets: &str,
+    max_depth: i32,
+    probe_max: i64,
+    probe_min: i64,
+    verbose: i32,
+    clock: &mut dyn Clock,
+    wca: bool,
+    first_move_filter: [i32; 6],
+    last_move_filter: [i32; 6],
+    is_axis_restricted: bool,
+) -> (String, i32) {
     let t = tables();
     let s = sym_data();
     let mut search = Search {
         t,
         s,
         clock,
+        wca,
         mv: [0; 31],
         move_sol: [0; 31],
         self_sym: 0,
@@ -194,7 +250,8 @@ pub fn solution_with_clock(
         last_move_filter,
         is_axis_restricted,
     };
-    search.solution(facelets, max_depth, probe_max, probe_min, verbose)
+    let sol = search.solution(facelets, max_depth, probe_max, probe_min, verbose);
+    (sol, search.sol)
 }
 
 /// Search.verify: 0 if `facelets` is a solvable cube, else -1..-6.
@@ -232,6 +289,8 @@ struct Search<'c> {
     t: &'static Tables,
     s: &'static SymData,
     clock: &'c mut dyn Clock,
+    /// SearchWCA (time-limited) vs plain Search (probe-limited).
+    wca: bool,
     mv: [i32; 31],
     move_sol: [i32; 31],
     self_sym: i64,
@@ -477,17 +536,19 @@ impl Search<'_> {
     }
 
     fn init_phase2_pre(&mut self) -> i32 {
-        // SearchWCA override: time limit instead of probe count.
-        self.clock.tick();
-        let limit = if self.solution.is_none() {
-            self.probe_max
-        } else {
-            self.probe_min
-        };
-        if self.clock.elapsed_millis() as i64 >= limit {
-            return 0;
+        if self.wca {
+            // SearchWCA override: time limit instead of probe count.
+            self.clock.tick();
+            let limit = if self.solution.is_none() {
+                self.probe_max
+            } else {
+                self.probe_min
+            };
+            if self.clock.elapsed_millis() as i64 >= limit {
+                return 0;
+            }
+            self.probe = -1;
         }
-        self.probe = -1;
         // Search.initPhase2Pre
         let limit = if self.solution.is_none() {
             self.probe_max

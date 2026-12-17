@@ -232,6 +232,9 @@ fn registry_and_fixture_loader() {
             p,
             PuzzleRegistry::Two
                 | PuzzleRegistry::Three
+                | PuzzleRegistry::Four
+                | PuzzleRegistry::FourNi
+                | PuzzleRegistry::FourFast
                 | PuzzleRegistry::ThreeNi
                 | PuzzleRegistry::ThreeFm
                 | PuzzleRegistry::Five

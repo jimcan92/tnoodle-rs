@@ -16,5 +16,6 @@ pub mod util;
 
 pub use coord_cube::{tables, Tables};
 pub use search::{
-    init, solution_wca, solution_with_clock, verify, APPEND_LENGTH, INVERSE_SOLUTION, USE_SEPARATOR,
+    init, solution, solution_wca, solution_with_clock, verify, APPEND_LENGTH, INVERSE_SOLUTION,
+    USE_SEPARATOR,
 };

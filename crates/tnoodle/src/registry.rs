@@ -66,6 +66,13 @@ impl PuzzleRegistry {
         match self {
             Self::Two => Ok(Box::new(crate::puzzle::TwoByTwoCubePuzzle)),
             Self::Three => Ok(Box::new(crate::puzzle::ThreeByThreeCubePuzzle)),
+            Self::Four => Ok(Box::new(crate::puzzle::FourByFourCubePuzzle::new())),
+            Self::FourNi => Ok(Box::new(
+                crate::puzzle::NoInspectionFourByFourCubePuzzle::new(),
+            )),
+            Self::FourFast => Ok(Box::new(
+                crate::puzzle::FourByFourRandomTurnsCubePuzzle::new(),
+            )),
             Self::ThreeNi => Ok(Box::new(crate::puzzle::NoInspectionThreeByThreeCubePuzzle)),
             Self::ThreeFm => Ok(Box::new(crate::puzzle::ThreeByThreeCubeFewestMovesPuzzle)),
             Self::Five => Ok(Box::new(crate::puzzle::CubePuzzle::new(5))),

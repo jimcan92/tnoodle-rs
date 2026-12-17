@@ -4,9 +4,8 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 
 ## Current state
 
-- **Phase:** 4 (4x4 threephase + 444ni + 444fast) — brief docs/briefs/phase4-444.md, worker claude-backend-tnoodle-444
-  (Codex limited until 18:05).
-- **Next step:** verify Phase 4, then Phase 5 (555ni; 555-777 already pass).
+- **Phase:** 5 (555ni) — brief docs/briefs/phase5-555ni.md, Claude subagent claude-backend-tnoodle-555.
+- **Next step:** verify Phase 5, then Phase 6 Pyraminx (brief docs/briefs/phase6-pyram.md ready).
 
 | Phase | Status | Tests |
 |-------|--------|-------|
@@ -14,7 +13,7 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 | 1 Core | done | 20 pass (rng fixtures: 600 bytes + 660 ops; AlgorithmBuilder/solve_in toy tests) |
 | 2 2x2 | done | 222: 205/205 det + 205/205 upstream; solver tables fingerprint-equal to Java |
 | 3 3x3 (+OH/BLD/FMC) | done | det exact 333/333ni/333fm 105/105 each; upstream: same state 10/10 each; 15 min2phase tables fingerprint-equal |
-| 4 4x4 (+ni, fast) | todo | |
+| 4 4x4 (+ni, fast) | done | det+upstream exact: 444 55/55, 444ni 35/35, 444fast 105/105; tables 0.45 s, 16 MB RSS, ~66 ms/scramble |
 | 5 5x5–7x7 (+555ni) | partly: 555/666/777 pass (105+55+55, both sets); 555ni todo | |
 | 6 Pyraminx | todo | |
 | 7 Skewb | todo | |
@@ -67,6 +66,11 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
   fresh search state per call; `solve_in` maps any min2phase "Error" to None, generation errors -> Err;
   TNOODLE_333_MIN_DISTANCE env override not ported; 333oh = 333 (no own key upstream); on wasm32 normal mode
   currently falls back to the virtual clock (TODO phase 13: browser ms clock). CLI: crates/tnoodle-cli.
+- A12. Upstream threephase keeps solver state between scrambles (one `Search` per puzzle per thread: `e12`'s
+  initial `edgeo`, `add1`), so a 4x4 scramble depends on earlier scrambles made by the same puzzle instance.
+  The port keeps this per instance (`Mutex<Option<Search>>`); a fresh `registry::get` = a fresh JVM. Our fixtures
+  are a sequence (seeds 0..N, then batch) in one JVM per file, and the tests replay that order.
+  444ni uses its own `applyOrientation` (plain append, NO_MERGING), not the discarding 333ni/555ni variant.
 - A7. Single library crate (`crates/tnoodle`) to keep compile time/RAM low; CLI and wasm crates added later.
 
 ## Log
@@ -91,3 +95,5 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 - 2026-12-17: Phase 3 done by Claude subagent claude-backend-tnoodle (Codex skeleton replaced): min2phase (tables 60-67 ms,
   Java 131 ms), 333/333ni/333fm, tnoodle-cli. ~6 ms/scramble deterministic, ~207 ms normal (200 ms timemin like upstream).
   Manager re-ran: 46/46 pass; CLI seed tnoodle-rs-0 == fixture.
+- 2026-12-17: Phase 4 done by Claude subagent claude-backend-tnoodle-444: threephase port (Java PriorityQueue order
+  reproduced), plain probe-limited min2phase path, 444/444ni/444fast. Manager re-ran: 50/50 pass; CLI == fixtures.
