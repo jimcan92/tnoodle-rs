@@ -4,8 +4,8 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 
 ## Current state
 
-- **Phase:** 7 (Skewb) — brief docs/briefs/phase7-skewb.md, Claude subagent claude-backend-tnoodle-skewb.
-- **Next step:** `scripts/verify.sh`, commit, then Phase 8 Megaminx.
+- **Phase:** 8 (Megaminx) — brief docs/briefs/phase8-minx.md, Claude subagent claude-backend-tnoodle-minx.
+- **Next step:** `scripts/verify.sh`, commit, then Phase 9 Square-1.
 
 | Phase | Status | Tests |
 |-------|--------|-------|
@@ -16,7 +16,7 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 | 4 4x4 (+ni, fast) | done | det+upstream exact: 444 55/55, 444ni 35/35, 444fast 105/105; tables 0.45 s, 16 MB RSS, ~66 ms/scramble |
 | 5 5x5–7x7 (+555ni) | done | det+upstream exact: 555 105, 666 55, 777 55, 555ni 55 |
 | 6 Pyraminx | done | det exact 205/205; upstream same state 205/205 (tips incl.) |
-| 7 Skewb | todo | |
+| 7 Skewb | done | det exact 205/205; upstream same state + length 205/205 |
 | 8 Megaminx | todo | |
 | 9 Square-1 | todo | |
 | 10 Clock | todo | |
@@ -101,3 +101,5 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
   with 333ni). Added scripts/verify.sh (scope + tests + CLI-vs-fixture for every ported key). 51/51 pass, 11 keys OK.
 - 2026-12-17: Phase 6 done by Claude subagent claude-backend-tnoodle-pyram. Solver RNG: det = JdkRandom(0x7e57) per solve,
   normal = entropy-seeded JdkRandom per solve (wasm32 TODO phase 13). verify.sh: 58/58, 12 keys OK.
+- 2026-12-17: Phase 7 done by Claude subagent claude-backend-tnoodle-skewb (same solver-RNG design as Pyraminx).
+  verify.sh: 65/65, 13 keys OK.

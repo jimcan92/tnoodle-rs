@@ -82,6 +82,7 @@ impl PuzzleRegistry {
                 crate::puzzle::NoInspectionFiveByFiveCubePuzzle::new(),
             )),
             Self::Pyram => Ok(Box::new(crate::puzzle::PyraminxPuzzle)),
+            Self::Skewb => Ok(Box::new(crate::puzzle::SkewbPuzzle)),
             _ => Err(Error::NotYetPorted(self.key().into())),
         }
     }
