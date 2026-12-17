@@ -2,6 +2,7 @@
 pub mod cube;
 pub mod four_by_four_cube;
 pub mod four_by_four_random_turns_cube;
+pub mod no_inspection_five_by_five_cube;
 pub mod no_inspection_four_by_four_cube;
 pub mod no_inspection_three_by_three_cube;
 pub mod three_by_three_cube;
@@ -11,6 +12,7 @@ pub mod two_by_two_solver;
 pub use cube::{CubeMove, CubePuzzle, CubeState, Face};
 pub use four_by_four_cube::FourByFourCubePuzzle;
 pub use four_by_four_random_turns_cube::FourByFourRandomTurnsCubePuzzle;
+pub use no_inspection_five_by_five_cube::NoInspectionFiveByFiveCubePuzzle;
 pub use no_inspection_four_by_four_cube::NoInspectionFourByFourCubePuzzle;
 pub use no_inspection_three_by_three_cube::NoInspectionThreeByThreeCubePuzzle;
 pub use three_by_three_cube::ThreeByThreeCubePuzzle;

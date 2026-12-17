@@ -78,6 +78,9 @@ impl PuzzleRegistry {
             Self::Five => Ok(Box::new(crate::puzzle::CubePuzzle::new(5))),
             Self::Six => Ok(Box::new(crate::puzzle::CubePuzzle::new(6))),
             Self::Seven => Ok(Box::new(crate::puzzle::CubePuzzle::new(7))),
+            Self::FiveNi => Ok(Box::new(
+                crate::puzzle::NoInspectionFiveByFiveCubePuzzle::new(),
+            )),
             _ => Err(Error::NotYetPorted(self.key().into())),
         }
     }

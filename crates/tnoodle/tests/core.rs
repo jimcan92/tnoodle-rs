@@ -240,6 +240,7 @@ fn registry_and_fixture_loader() {
                 | PuzzleRegistry::Five
                 | PuzzleRegistry::Six
                 | PuzzleRegistry::Seven
+                | PuzzleRegistry::FiveNi
         ) {
             assert!(registry::get(p.key()).is_ok());
             continue;

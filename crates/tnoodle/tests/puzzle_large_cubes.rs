@@ -18,3 +18,9 @@ fn fixtures_777_both_sets() {
         assert_eq!(a, b)
     });
 }
+#[test]
+fn fixtures_555ni_both_sets() {
+    common::assert_puzzle("555ni", registry::get("555ni").unwrap().as_ref(), |a, b| {
+        assert_eq!(a, b)
+    });
+}

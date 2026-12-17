@@ -4,8 +4,8 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 
 ## Current state
 
-- **Phase:** 5 (555ni) — brief docs/briefs/phase5-555ni.md, Claude subagent claude-backend-tnoodle-555.
-- **Next step:** verify Phase 5, then Phase 6 Pyraminx (brief docs/briefs/phase6-pyram.md ready).
+- **Phase:** 6 (Pyraminx) — brief docs/briefs/phase6-pyram.md, Claude subagent claude-backend-tnoodle-pyram.
+- **Next step:** verify with `scripts/verify.sh`, commit, then Phase 7 Skewb (briefs for 7-11 are ready in docs/briefs/).
 
 | Phase | Status | Tests |
 |-------|--------|-------|
@@ -14,7 +14,7 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 | 2 2x2 | done | 222: 205/205 det + 205/205 upstream; solver tables fingerprint-equal to Java |
 | 3 3x3 (+OH/BLD/FMC) | done | det exact 333/333ni/333fm 105/105 each; upstream: same state 10/10 each; 15 min2phase tables fingerprint-equal |
 | 4 4x4 (+ni, fast) | done | det+upstream exact: 444 55/55, 444ni 35/35, 444fast 105/105; tables 0.45 s, 16 MB RSS, ~66 ms/scramble |
-| 5 5x5–7x7 (+555ni) | partly: 555/666/777 pass (105+55+55, both sets); 555ni todo | |
+| 5 5x5–7x7 (+555ni) | done | det+upstream exact: 555 105, 666 55, 777 55, 555ni 55 |
 | 6 Pyraminx | todo | |
 | 7 Skewb | todo | |
 | 8 Megaminx | todo | |
@@ -97,3 +97,5 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
   Manager re-ran: 46/46 pass; CLI seed tnoodle-rs-0 == fixture.
 - 2026-12-17: Phase 4 done by Claude subagent claude-backend-tnoodle-444: threephase port (Java PriorityQueue order
   reproduced), plain probe-limited min2phase path, 444/444ni/444fast. Manager re-ran: 50/50 pass; CLI == fixtures.
+- 2026-12-17: Phase 5 done by Claude subagent claude-backend-tnoodle-555 (555ni reuses the discarding applyOrientation shared
+  with 333ni). Added scripts/verify.sh (scope + tests + CLI-vs-fixture for every ported key). 51/51 pass, 11 keys OK.
