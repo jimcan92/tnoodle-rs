@@ -103,28 +103,17 @@ impl Sha1Prng {
             self.state[0] = self.state[0].wrapping_add(1);
         }
     }
-    /// Non-deterministic native-only seed using std's OS-seeded RandomState
-    /// and time. This is for scrambles, not a cryptographic API.
+    /// Non-deterministic seed from [`crate::host`]: the installed entropy
+    /// hook, else (native) std's OS-seeded RandomState and time. This is for
+    /// scrambles, not a cryptographic API. Fails with `EntropyUnavailable`
+    /// on wasm32 when no hook is installed.
+    pub fn try_from_entropy() -> Result<Self, crate::scrambles::Error> {
+        Ok(Self::seeded(&crate::host::entropy_seed()?))
+    }
+    /// Native-only infallible [`Self::try_from_entropy`].
     #[cfg(not(target_arch = "wasm32"))]
     pub fn from_entropy() -> Self {
-        use std::hash::{BuildHasher, Hasher};
-        let mut seed = Vec::new();
-        for _ in 0..4 {
-            seed.extend_from_slice(
-                &std::collections::hash_map::RandomState::new()
-                    .build_hasher()
-                    .finish()
-                    .to_le_bytes(),
-            );
-        }
-        seed.extend_from_slice(
-            &std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_nanos()
-                .to_le_bytes(),
-        );
-        Self::seeded(&seed)
+        Self::try_from_entropy().expect("native entropy is always available")
     }
 }
 impl JavaRandom for Sha1Prng {

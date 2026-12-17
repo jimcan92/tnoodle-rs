@@ -27,27 +27,7 @@ const MOVE2STR: [&str; 18] = [
 
 /// Real milliseconds since construction (System.currentTimeMillis() - startTime).
 #[cfg(not(target_arch = "wasm32"))]
-#[derive(Debug)]
-pub struct NativeClock(std::time::Instant);
-#[cfg(not(target_arch = "wasm32"))]
-impl NativeClock {
-    pub fn new() -> Self {
-        Self(std::time::Instant::now())
-    }
-}
-#[cfg(not(target_arch = "wasm32"))]
-impl Default for NativeClock {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-#[cfg(not(target_arch = "wasm32"))]
-impl Clock for NativeClock {
-    fn tick(&mut self) {}
-    fn elapsed_millis(&self) -> u64 {
-        self.0.elapsed().as_millis() as u64
-    }
-}
+pub use crate::host::NativeClock;
 
 /// Initialise all min2phase tables now (Search.init()).
 pub fn init() {
@@ -57,7 +37,9 @@ pub fn init() {
 /// SearchWCA.solution(facelets, maxDepth, probeMax, probeMin, verbose, first, last)
 /// using wall-clock time (or, in deterministic mode, the virtual clock of
 /// harness/patches/01-min2phase-virtual-clock.patch: one tick per initPhase2Pre).
-/// Returns the solution string or Java's "Error N" text.
+/// Returns the solution string or Java's "Error N" text; `Err` only when a
+/// non-deterministic search has no wall clock (wasm32 without
+/// [`crate::host::set_millis_clock`]).
 #[allow(clippy::too_many_arguments)]
 pub fn solution_wca(
     facelets: &str,
@@ -68,12 +50,12 @@ pub fn solution_wca(
     first_axis: Option<&str>,
     last_axis: Option<&str>,
     deterministic: bool,
-) -> String {
+) -> Result<String, crate::scrambles::Error> {
     // Java calls init() before reading the clock; build tables first so the
     // table build time is not charged to the search.
     init();
     if deterministic {
-        return solution_with_clock(
+        return Ok(solution_with_clock(
             facelets,
             max_depth,
             probe_max,
@@ -82,37 +64,19 @@ pub fn solution_wca(
             first_axis,
             last_axis,
             &mut VirtualClock::default(),
-        );
+        ));
     }
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        solution_with_clock(
-            facelets,
-            max_depth,
-            probe_max,
-            probe_min,
-            verbose,
-            first_axis,
-            last_axis,
-            &mut NativeClock::new(),
-        )
-    }
-    #[cfg(target_arch = "wasm32")]
-    {
-        // TODO(phase 13): use a browser millisecond clock (performance.now())
-        // supplied by the wasm host. Until then the virtual clock (one tick per
-        // phase-2 probe) bounds the search instead of real milliseconds.
-        solution_with_clock(
-            facelets,
-            max_depth,
-            probe_max,
-            probe_min,
-            verbose,
-            first_axis,
-            last_axis,
-            &mut VirtualClock::default(),
-        )
-    }
+    let mut clock = crate::host::real_clock()?;
+    Ok(solution_with_clock(
+        facelets,
+        max_depth,
+        probe_max,
+        probe_min,
+        verbose,
+        first_axis,
+        last_axis,
+        clock.as_mut(),
+    ))
 }
 
 fn str2axis(s: &str) -> Option<i32> {

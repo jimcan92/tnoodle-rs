@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>tnoodle-rs scrambler (wasm)</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; color: #222; }
+    form { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: end; }
+    label { display: flex; flex-direction: column; font-size: .85rem; color: #555; }
+    input, select, button { font: inherit; padding: .3rem .5rem; }
+    ol { font-family: ui-monospace, monospace; padding-left: 2.5rem; }
+    li { margin: .35rem 0; white-space: pre-wrap; }
+    #status { color: #555; min-height: 1.5em; }
+    .error { color: #b00020; }
+    footer { margin-top: 3rem; font-size: .8rem; color: #777; }
+  </style>
+</head>
+<body>
+  <h1>tnoodle-rs scrambler</h1>
+  <p>WCA scrambles generated in your browser by a Rust/WebAssembly port of TNoodle.</p>
+  <form id="form">
+    <label>Puzzle <select id="puzzle"></select></label>
+    <label>Count <input id="count" type="number" min="1" max="100" value="5"></label>
+    <label id="cubes-label" hidden>Cubes per attempt <input id="cubes" type="number" min="1" max="180" value="5"></label>
+    <label>Seed (optional) <input id="seed" type="text" placeholder="random"></label>
+    <label><span><input id="deterministic" type="checkbox"> deterministic</span></label>
+    <button type="submit" id="go" disabled>Generate</button>
+  </form>
+  <p id="status">Loading wasm…</p>
+  <ol id="out"></ol>
+  <footer>tnoodle-rs, AGPL-3.0-or-later. Based on TNoodle by the WCA Software Team and contributors.</footer>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

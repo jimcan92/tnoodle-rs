@@ -4,8 +4,9 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 
 ## Current state
 
-- **Phase:** 13 (wasm-pack) — brief docs/briefs/phase13-wasm.md, Claude subagent claude-backend-tnoodle-wasm.
-- **Next step:** `scripts/verify.sh` + wasm build + node smoke test, commit, then Phase 14 SVG drawing (brief to write).
+- **Phase:** 14a (extra: SVG — svglite, JDK17 Double.toString, cube drawings) — brief docs/briefs/phase14a-svg-core-cubes.md,
+  Claude subagent claude-backend-tnoodle-svg. All requested phases (0-13) are done.
+- **Next step:** verify 14a (SVG fixtures byte-exact for cube keys), commit, then 14b (other puzzles + wasm drawScramble).
 
 | Phase | Status | Tests |
 |-------|--------|-------|
@@ -22,8 +23,8 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 | 10 Clock | done | det+upstream exact 205/205 |
 | 11 FTO | done | det+upstream exact 105/105; tables 0.6 s, ~14 MB (peak RSS 43 MiB) |
 | 12 Multi-blind | done | mbld.json 4/4 cases exact (det); upstream same state 39/39 cubes; CLI `333mbf --cubes N` |
-| 13 wasm-pack build | todo | |
-| 14 SVG drawing (extra) | todo | |
+| 13 wasm-pack build | done | node smoke 38/38 (all 17 keys == fixtures); wasm 516 KB raw / 196 KB gzip; 444 first call ~0.75 s, fto ~1.1 s |
+| 14 SVG drawing (extra) | 14a in progress, 14b todo | |
 
 ## Environment (coe-server)
 
@@ -76,6 +77,10 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 - A13. Multi-blind follows the TNoodle server (PuzzleData.generateEfficientScrambles + WCIFScrambleMatcher): one RNG,
   stream of 333ni scrambles, duplicates dropped, attempts*cubes taken, chunked per attempt, joined with "\n".
   Seeded variant = SHA1PRNG seeded like generateSeededScrambles. Fixtures: fixtures/mbld.json (+ upstream/).
+- A14. wasm: lib has host hooks (`tnoodle::host::set_entropy_source`, `set_millis_clock`); tnoodle-wasm installs
+  crypto.getRandomValues + Date.now(). Without hooks on wasm, unseeded/normal-mode calls return
+  EntropyUnavailable/ClockUnavailable instead of silently using deterministic mode. `min2phase::solution_wca` now
+  returns Result. Each JS call uses a fresh puzzle instance (A12). Demo: crates/tnoodle-wasm/www (not browser-tested).
 - A7. Single library crate (`crates/tnoodle`) to keep compile time/RAM low; CLI and wasm crates added later.
 
 ## Log
@@ -118,3 +123,6 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 - 2026-12-17: Phase 12 done by Claude subagent claude-backend-tnoodle-mbld (tnoodle::multi_bld, CLI 333mbf). Worker spotted a
   false OK in verify.sh (missing fixture == empty output); fixed: empty output/missing fixture now fail, real 333mbf check
   added. verify.sh: 92/92, 18 checks OK.
+- 2026-12-17: Phase 13 done by Claude subagent claude-backend-tnoodle-wasm: crates/tnoodle-wasm (wasm-bindgen + js-sys),
+  web + nodejs builds, node smoke test 38/38, demo page. Manager re-ran verify.sh (93/93), both builds, smoke 38/38.
+  ALL REQUESTED PHASES DONE. Continuing with extra phase 14 (SVG drawing).

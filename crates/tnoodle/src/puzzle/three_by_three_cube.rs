@@ -52,7 +52,7 @@ impl ThreeByThreeCubePuzzle {
             first_axis,
             last_axis,
             deterministic,
-        );
+        )?;
         let solution = solution.trim();
         if solution.starts_with("Error") {
             return Ok(None);
@@ -78,7 +78,7 @@ impl ThreeByThreeCubePuzzle {
             first_axis,
             last_axis,
             opts.deterministic,
-        );
+        )?;
         let scramble = scramble.trim();
         if scramble.starts_with("Error") {
             return Err(Error::Invariant(format!(

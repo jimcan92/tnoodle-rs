@@ -131,8 +131,8 @@ fn search_matches_java_virtual_clock() {
     for (scramble, expected) in cases {
         let f = tools::from_scramble(scramble);
         let got = [
-            search::solution_wca(&f, 21, 60000, 0, 0, None, None, true),
-            search::solution_wca(&f, 21, 60000, 200, INVERSE_SOLUTION, None, None, true),
+            search::solution_wca(&f, 21, 60000, 0, 0, None, None, true).unwrap(),
+            search::solution_wca(&f, 21, 60000, 200, INVERSE_SOLUTION, None, None, true).unwrap(),
             search::solution_wca(
                 &f,
                 21,
@@ -142,8 +142,9 @@ fn search_matches_java_virtual_clock() {
                 Some("R"),
                 Some("F"),
                 true,
-            ),
-            search::solution_wca(&f, 20, 60000, 100, 0, Some("U"), None, true),
+            )
+            .unwrap(),
+            search::solution_wca(&f, 20, 60000, 100, 0, Some("U"), None, true).unwrap(),
         ];
         for (g, e) in got.iter().zip(expected) {
             assert_eq!(g.trim(), e, "{scramble}");
@@ -155,11 +156,11 @@ fn search_matches_java_virtual_clock() {
     // for a <= 21 move solution: Java also answers "Error 8" here.
     let hard = tools::from_scramble("F U' F2 D' B U R' F' L D' R' U' L U B' D2 R' F U2 D2");
     assert_eq!(
-        search::solution_wca(&hard, 21, 60000, 0, 0, None, None, true),
+        search::solution_wca(&hard, 21, 60000, 0, 0, None, None, true).unwrap(),
         "Error 8"
     );
     assert_eq!(
-        search::solution_wca(&hard, 21, 60000, 0, 0, Some("X"), None, true),
+        search::solution_wca(&hard, 21, 60000, 0, 0, Some("X"), None, true).unwrap(),
         "Error 9"
     );
 }

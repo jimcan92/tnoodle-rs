@@ -2,6 +2,7 @@
 //! WCA scramble program. See NOTICE for authors and licensing.
 #![forbid(unsafe_code)]
 pub mod fto3phase;
+pub mod host;
 pub mod min2phase;
 pub mod multi_bld;
 pub mod puzzle;

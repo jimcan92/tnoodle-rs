@@ -19,6 +19,7 @@ pub enum Error {
     UnknownPuzzle(String),
     NotYetPorted(String),
     EntropyUnavailable,
+    ClockUnavailable,
 }
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -31,7 +32,15 @@ impl fmt::Display for Error {
             Self::Invariant(m) => write!(f, "Puzzle invariant: {m}"),
             Self::UnknownPuzzle(k) => write!(f, "Unknown puzzle: {k}"),
             Self::NotYetPorted(k) => write!(f, "Puzzle {k} is not yet ported"),
-            Self::EntropyUnavailable => write!(f, "Supply a host-seeded RNG on wasm32"),
+            Self::EntropyUnavailable => write!(
+                f,
+                "No entropy source: install one with tnoodle::host::set_entropy_source"
+            ),
+            Self::ClockUnavailable => write!(
+                f,
+                "No wall clock: install one with tnoodle::host::set_millis_clock \
+                 or use deterministic mode"
+            ),
         }
     }
 }
@@ -297,16 +306,13 @@ pub trait DynPuzzle {
             .map(|_| self.generate_wca_scramble(&mut r, opts))
             .collect()
     }
-    /// Native std-only entropy; wasm hosts should supply a seeded RNG instead.
+    /// Fresh entropy per call from [`crate::host`] (std on native; on wasm32
+    /// the installed hook, else `EntropyUnavailable`).
     fn generate_scramble(&self) -> Result<String, Error> {
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            self.generate_wca_scramble(&mut Sha1Prng::from_entropy(), &ScrambleOptions::default())
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            Err(Error::EntropyUnavailable)
-        }
+        self.generate_wca_scramble(
+            &mut Sha1Prng::try_from_entropy()?,
+            &ScrambleOptions::default(),
+        )
     }
 }
 impl<P: Puzzle> DynPuzzle for P {

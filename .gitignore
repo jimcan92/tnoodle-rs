@@ -2,3 +2,4 @@ target/
 harness/build/
 harness/lib/*.jar
 *.swp
+crates/tnoodle-wasm/pkg*/

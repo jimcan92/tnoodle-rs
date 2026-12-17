@@ -205,15 +205,13 @@ impl SkewbSolverState {
 
 /// The move-order RNG of one solve call: `new Random(0x7e57)` in
 /// deterministic mode, otherwise freshly entropy-seeded like `new Random()`.
-fn move_order_random(deterministic: bool) -> JdkRandom {
-    #[cfg(not(target_arch = "wasm32"))]
-    if !deterministic {
-        return JdkRandom::new(crate::rng::Sha1Prng::from_entropy().next_long());
+fn move_order_random(deterministic: bool) -> Result<JdkRandom, Error> {
+    if deterministic {
+        return Ok(JdkRandom::new(DETERMINISTIC_SOLVER_SEED));
     }
-    // TODO(phase 13): host-supplied entropy on wasm32; until then normal mode
-    // falls back to the deterministic seed there.
-    let _ = deterministic;
-    JdkRandom::new(DETERMINISTIC_SOLVER_SEED)
+    Ok(JdkRandom::new(
+        crate::rng::Sha1Prng::try_from_entropy()?.next_long(),
+    ))
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -271,7 +269,7 @@ impl SkewbSolver {
                 "skewb search length must be at most 12".into(),
             ));
         }
-        let mut r = move_order_random(deterministic);
+        let mut r = move_order_random(deterministic)?;
         let mut search = Search {
             tables: tables(),
             sol: [0; MAX_SOLUTION_LENGTH],

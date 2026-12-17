@@ -78,24 +78,17 @@ pub fn generate_seeded_multi_bld(
     )
 }
 
-/// Unseeded variant using OS entropy (native only; wasm hosts must supply a
-/// seeded RNG via `generate_multi_bld`).
+/// Unseeded variant using entropy from [`crate::host`] (std on native; on
+/// wasm32 the installed hook, else `EntropyUnavailable`).
 pub fn generate_multi_bld_unseeded(
     attempts: usize,
     cubes_per_attempt: usize,
 ) -> Result<Vec<String>, Error> {
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        generate_multi_bld(
-            attempts,
-            cubes_per_attempt,
-            &mut Sha1Prng::from_entropy(),
-            &ScrambleOptions::default(),
-        )
-    }
-    #[cfg(target_arch = "wasm32")]
-    {
-        validate(attempts, cubes_per_attempt)?;
-        Err(Error::EntropyUnavailable)
-    }
+    validate(attempts, cubes_per_attempt)?;
+    generate_multi_bld(
+        attempts,
+        cubes_per_attempt,
+        &mut Sha1Prng::try_from_entropy()?,
+        &ScrambleOptions::default(),
+    )
 }

@@ -38,10 +38,12 @@ SUN byte stream for SHA1PRNG, rather than the default Random int-to-byte packing
 Invalid RNG bounds and bit counts panic. This is a compatibility implementation,
 not a cryptographic randomness API.
 
-Native unseeded generation creates a new SHA1PRNG using std's OS-seeded
-`RandomState` and system time. Unlike Java's persistent per-puzzle RNG, each call
-gets a fresh seed. On wasm32 it returns `EntropyUnavailable`; the host must
-provide entropy through an explicitly seeded RNG. Seeded code uses no time,
+Unseeded generation creates a new SHA1PRNG per call from `tnoodle::host`: the
+installed entropy hook, else (native) std's OS-seeded `RandomState` and system
+time. Non-deterministic min2phase searches use the installed millisecond-clock
+hook, else (native) `Instant`. On wasm32 without hooks these calls return
+`EntropyUnavailable` / `ClockUnavailable` (no silent deterministic fallback);
+`tnoodle-wasm` installs both hooks. Seeded deterministic code uses no time,
 filesystem access, or threads.
 
 Compatibility details and limits:
