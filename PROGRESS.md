@@ -4,8 +4,8 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 
 ## Current state
 
-- **Phase:** 10 (Clock) — brief docs/briefs/phase10-clock.md, Claude subagent claude-backend-tnoodle-clock.
-- **Next step:** `scripts/verify.sh`, commit, then Phase 11 FTO.
+- **Phase:** 11 (FTO) — brief docs/briefs/phase11-fto.md, Claude subagent claude-backend-tnoodle-fto.
+- **Next step:** `scripts/verify.sh`, commit, then Phase 12 multi-blind (brief not yet written).
 
 | Phase | Status | Tests |
 |-------|--------|-------|
@@ -19,7 +19,7 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 | 7 Skewb | done | det exact 205/205; upstream same state + length 205/205 |
 | 8 Megaminx | done | det+upstream exact 100/100 (7-line Pochmann scrambles) |
 | 9 Square-1 | done | det+upstream exact 205/205; SquareOnePuzzleTest ported |
-| 10 Clock | todo | |
+| 10 Clock | done | det+upstream exact 205/205 |
 | 11 FTO | todo | |
 | 12 Multi-blind | todo | |
 | 13 wasm-pack build | todo | |
@@ -107,3 +107,4 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
   HashMap order (affects only which solution the existence check finds). verify.sh: 71/71, 14 keys OK.
 - 2026-12-17: Phase 9 done by Claude subagent claude-backend-tnoodle-sq1 (sq12phase + SquareOnePuzzle; sq12phase Search keeps
   no cross-call state, so a fresh Search per call). verify.sh: 78/78, 15 keys OK.
+- 2026-12-17: Phase 10 done by Claude subagent claude-backend-tnoodle-clock. verify.sh: 82/82, 16 keys OK.

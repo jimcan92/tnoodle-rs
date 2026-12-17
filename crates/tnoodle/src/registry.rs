@@ -85,6 +85,7 @@ impl PuzzleRegistry {
             Self::Skewb => Ok(Box::new(crate::puzzle::SkewbPuzzle)),
             Self::Minx => Ok(Box::new(crate::puzzle::MegaminxPuzzle)),
             Self::Sq1 => Ok(Box::new(crate::puzzle::SquareOnePuzzle)),
+            Self::Clock => Ok(Box::new(crate::puzzle::ClockPuzzle)),
             _ => Err(Error::NotYetPorted(self.key().into())),
         }
     }
