@@ -123,9 +123,37 @@ public class Fixtures {
         write(new File(out, "scrambles/" + p.getShortName() + ".json"), b.toString());
     }
 
+    // Multi-blind fixtures, modelled on the TNoodle server (PuzzleData.generateEfficientScrambles +
+    // WCIFScrambleMatcher): one RNG, a stream of 333ni scrambles with duplicates dropped (.distinct()),
+    // the first attempts*cubes taken, split per attempt and joined with "\n".
+    // Seeded variant: SHA1PRNG seeded with the seed string before first use (like generateSeededScrambles).
+    static void mbld(File out) throws Exception {
+        Puzzle p = PuzzleRegistry.THREE_NI.getScrambler();
+        int[][] cases = {{1, 2}, {3, 5}, {1, 20}, {2, 1}};
+        StringBuilder b = new StringBuilder("{\n\"puzzle\": \"333ni\",\n\"cases\": [\n");
+        for (int c = 0; c < cases.length; c++) {
+            int attempts = cases[c][0], cubes = cases[c][1];
+            String seed = "tnoodle-rs-mbld-" + c;
+            SecureRandom r = Puzzle.getSecureRandom();
+            r.setSeed(seed.getBytes());
+            LinkedHashSet<String> seen = new LinkedHashSet<>();
+            while (seen.size() < attempts * cubes) seen.add(p.generateWcaScramble(r));
+            List<String> all = new ArrayList<>(seen);
+            b.append("{\"seed\": ").append(q(seed)).append(", \"attempts\": ").append(attempts)
+             .append(", \"cubes\": ").append(cubes).append(", \"scrambles\": [");
+            for (int a = 0; a < attempts; a++) {
+                b.append(a > 0 ? ", " : "").append(q(String.join("\n", all.subList(a * cubes, (a + 1) * cubes))));
+            }
+            b.append("]}").append(c + 1 < cases.length ? ",\n" : "\n");
+        }
+        b.append("]\n}\n");
+        write(new File(out, "mbld.json"), b.toString());
+    }
+
     public static void main(String[] args) throws Exception {
         File out = new File(args[0]);
         if (args[1].equals("rng")) rng(out);
+        else if (args[1].equals("mbld")) mbld(out);
         else if (args[1].equals("scrambles")) scrambles(out, args[2], Integer.parseInt(args[3]), args.length > 4 ? Integer.parseInt(args[4]) : 3);
         else throw new IllegalArgumentException(args[1]);
     }

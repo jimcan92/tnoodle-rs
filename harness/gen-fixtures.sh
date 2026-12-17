@@ -40,12 +40,16 @@ ALL="TWO:200 THREE:100 FOUR:50 FOUR_FAST:100 FIVE:100 SIX:50 SEVEN:50 THREE_NI:1
 VARIANTS="both"
 case "${1:-}" in det|upstream|both) VARIANTS=$1; shift ;; esac
 [ "$VARIANTS" = both ] && VARIANTS="det upstream"
-SEL="${*:-rng $ALL}"
+SEL="${*:-rng mbld $ALL}"
 
 for v in $VARIANTS; do
   build "$v"
   if [ "$v" = det ]; then OUT=../fixtures; else OUT=../fixtures/upstream; fi
   for item in $SEL; do
+    if [ "$item" = mbld ]; then
+      echo "== [$v] mbld"; "$J/java" -Xmx1200m -cp "build/classes-$v:lib/*" Fixtures "$OUT" mbld
+      continue
+    fi
     if [ "$item" = rng ]; then
       [ "$v" = det ] && { echo "== rng"; "$J/java" -Xmx1200m -cp "build/classes-$v:lib/*" Fixtures "$OUT" rng; }
       continue
