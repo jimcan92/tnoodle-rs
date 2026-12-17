@@ -4,8 +4,8 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 
 ## Current state
 
-- **Phase:** 6 (Pyraminx) — brief docs/briefs/phase6-pyram.md, Claude subagent claude-backend-tnoodle-pyram.
-- **Next step:** verify with `scripts/verify.sh`, commit, then Phase 7 Skewb (briefs for 7-11 are ready in docs/briefs/).
+- **Phase:** 7 (Skewb) — brief docs/briefs/phase7-skewb.md, Claude subagent claude-backend-tnoodle-skewb.
+- **Next step:** `scripts/verify.sh`, commit, then Phase 8 Megaminx.
 
 | Phase | Status | Tests |
 |-------|--------|-------|
@@ -15,7 +15,7 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 | 3 3x3 (+OH/BLD/FMC) | done | det exact 333/333ni/333fm 105/105 each; upstream: same state 10/10 each; 15 min2phase tables fingerprint-equal |
 | 4 4x4 (+ni, fast) | done | det+upstream exact: 444 55/55, 444ni 35/35, 444fast 105/105; tables 0.45 s, 16 MB RSS, ~66 ms/scramble |
 | 5 5x5–7x7 (+555ni) | done | det+upstream exact: 555 105, 666 55, 777 55, 555ni 55 |
-| 6 Pyraminx | todo | |
+| 6 Pyraminx | done | det exact 205/205; upstream same state 205/205 (tips incl.) |
 | 7 Skewb | todo | |
 | 8 Megaminx | todo | |
 | 9 Square-1 | todo | |
@@ -99,3 +99,5 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
   reproduced), plain probe-limited min2phase path, 444/444ni/444fast. Manager re-ran: 50/50 pass; CLI == fixtures.
 - 2026-12-17: Phase 5 done by Claude subagent claude-backend-tnoodle-555 (555ni reuses the discarding applyOrientation shared
   with 333ni). Added scripts/verify.sh (scope + tests + CLI-vs-fixture for every ported key). 51/51 pass, 11 keys OK.
+- 2026-12-17: Phase 6 done by Claude subagent claude-backend-tnoodle-pyram. Solver RNG: det = JdkRandom(0x7e57) per solve,
+  normal = entropy-seeded JdkRandom per solve (wasm32 TODO phase 13). verify.sh: 58/58, 12 keys OK.
