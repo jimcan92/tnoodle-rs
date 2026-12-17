@@ -2,26 +2,34 @@
 //!
 //! Usage:
 //!   tnoodle-cli <puzzle-key> [--seed S] [--count N] [--deterministic]
+//!   tnoodle-cli 333mbf --cubes N [--attempts A] [--seed S] [--deterministic]
 //!   tnoodle-cli --list
 //!
 //! With `--seed`, the scrambles equal TNoodle's
 //! `generateSeededScrambles(seed, count)` (one shared seeded RNG). Without it,
 //! fresh OS entropy is used. `--deterministic` selects the reproducible
 //! virtual-clock / fixed-solver-RNG mode (see PROGRESS.md A8).
+//!
+//! `333mbf` prints `--attempts` multi-blind attempts (default 1) separated by
+//! a blank line, one 333ni scramble per cube line (PROGRESS.md A13).
 use std::process::ExitCode;
 use tnoodle::{
+    multi_bld::{generate_multi_bld, generate_seeded_multi_bld},
     registry::{self, PuzzleRegistry},
     rng::Sha1Prng,
     scrambles::ScrambleOptions,
 };
 
-const USAGE: &str = "usage: tnoodle-cli <puzzle-key> [--seed S] [--count N] [--deterministic]\n       tnoodle-cli --list";
+const USAGE: &str = "usage: tnoodle-cli <puzzle-key> [--seed S] [--count N] [--deterministic]\n       tnoodle-cli 333mbf --cubes N [--attempts A] [--seed S] [--deterministic]\n       tnoodle-cli --list";
+const MBLD_KEY: &str = "333mbf";
 
 struct Args {
     key: String,
     seed: Option<String>,
     count: usize,
     deterministic: bool,
+    cubes: Option<usize>,
+    attempts: Option<usize>,
 }
 
 enum Command {
@@ -35,6 +43,11 @@ fn parse(mut it: impl Iterator<Item = String>) -> Result<Command, String> {
     let mut seed = None;
     let mut count = 1usize;
     let mut deterministic = false;
+    let mut cubes = None;
+    let mut attempts = None;
+    let number = |flag: &str, v: &str| -> Result<usize, String> {
+        v.parse().map_err(|_| format!("invalid {flag}: {v}"))
+    };
     while let Some(arg) = it.next() {
         match arg.as_str() {
             "--list" => return Ok(Command::List),
@@ -45,6 +58,22 @@ fn parse(mut it: impl Iterator<Item = String>) -> Result<Command, String> {
                 count = v.parse().map_err(|_| format!("invalid --count: {v}"))?;
             }
             "--deterministic" => deterministic = true,
+            "--cubes" => {
+                cubes = Some(number(
+                    "--cubes",
+                    &it.next().ok_or("--cubes needs a value")?,
+                )?)
+            }
+            "--attempts" => {
+                let v = it.next().ok_or("--attempts needs a value")?;
+                attempts = Some(number("--attempts", &v)?);
+            }
+            s if s.starts_with("--cubes=") => {
+                cubes = Some(number("--cubes", &s["--cubes=".len()..])?)
+            }
+            s if s.starts_with("--attempts=") => {
+                attempts = Some(number("--attempts", &s["--attempts=".len()..])?);
+            }
             s if s.starts_with("--seed=") => seed = Some(s["--seed=".len()..].to_string()),
             s if s.starts_with("--count=") => {
                 let v = &s["--count=".len()..];
@@ -59,15 +88,41 @@ fn parse(mut it: impl Iterator<Item = String>) -> Result<Command, String> {
         }
     }
     let key = key.ok_or("missing puzzle key")?;
+    if key == MBLD_KEY {
+        if cubes.is_none() {
+            return Err(format!("{MBLD_KEY} needs --cubes N"));
+        }
+    } else if cubes.is_some() || attempts.is_some() {
+        return Err(format!("--cubes/--attempts only apply to {MBLD_KEY}"));
+    }
     Ok(Command::Scramble(Args {
         key,
         seed,
         count,
         deterministic,
+        cubes,
+        attempts,
     }))
 }
 
+fn run_mbld(args: &Args, cubes: usize) -> Result<(), String> {
+    let opts = ScrambleOptions {
+        deterministic: args.deterministic,
+    };
+    let attempts = args.attempts.unwrap_or(1);
+    let result = match &args.seed {
+        Some(seed) => generate_seeded_multi_bld(seed, attempts, cubes, &opts),
+        None => generate_multi_bld(attempts, cubes, &mut Sha1Prng::from_entropy(), &opts),
+    };
+    let attempts = result.map_err(|e| e.to_string())?;
+    println!("{}", attempts.join("\n\n"));
+    Ok(())
+}
+
 fn run(args: Args) -> Result<(), String> {
+    if let Some(cubes) = args.cubes {
+        return run_mbld(&args, cubes);
+    }
     let puzzle = registry::get(&args.key).map_err(|e| e.to_string())?;
     let opts = ScrambleOptions {
         deterministic: args.deterministic,
@@ -99,6 +154,7 @@ fn main() -> ExitCode {
                     Err(_) => println!("{}\t(not yet ported)", p.key()),
                 }
             }
+            println!("{MBLD_KEY}\t3x3x3 multiple blindfolded (needs --cubes N)");
             ExitCode::SUCCESS
         }
         Ok(Command::Help) => {

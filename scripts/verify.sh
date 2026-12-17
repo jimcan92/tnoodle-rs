@@ -7,8 +7,18 @@ echo "== tests:"; scripts/sb cargo test --workspace 2>&1 | tee "${TMPDIR:-/tmp}/
 grep -E "FAILED|panicked" "${TMPDIR:-/tmp}/tnoodle-verify-test.log" | head -5
 scripts/sb cargo build --release -p tnoodle-cli >/dev/null 2>&1 || echo "   CLI BUILD FAILED"
 echo "== CLI seed tnoodle-rs-0 (deterministic) vs fixtures:"
+fail=0
 for k in $(./target/release/tnoodle-cli --list | grep -v "not yet ported" | cut -f1); do
-  exp=$(python3 -c "import json;print(json.load(open('fixtures/scrambles/$k.json'))['seeded'][0]['scramble'])")
+  [ "$k" = 333mbf ] && continue
+  f=fixtures/scrambles/$k.json
+  [ -f "$f" ] || { echo "   $k NO FIXTURE"; fail=1; continue; }
+  exp=$(python3 -c "import json;print(json.load(open('$f'))['seeded'][0]['scramble'])")
   got=$(./target/release/tnoodle-cli "$k" --seed tnoodle-rs-0 --deterministic)
-  [ "$exp" = "$got" ] && echo "   $k OK" || echo "   $k MISMATCH"
+  if [ -n "$got" ] && [ "$exp" = "$got" ]; then echo "   $k OK"; else echo "   $k MISMATCH"; fail=1; fi
 done
+if ./target/release/tnoodle-cli --list | grep -q "^333mbf"; then
+  exp=$(python3 -c "import json;c=json.load(open('fixtures/mbld.json'))['cases'][1];print('\n\n'.join(c['scrambles']))")
+  got=$(./target/release/tnoodle-cli 333mbf --cubes 5 --attempts 3 --seed tnoodle-rs-mbld-1 --deterministic)
+  if [ -n "$got" ] && [ "$exp" = "$got" ]; then echo "   333mbf OK"; else echo "   333mbf MISMATCH"; fail=1; fi
+fi
+exit $fail

@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 pub mod fto3phase;
 pub mod min2phase;
+pub mod multi_bld;
 pub mod puzzle;
 pub mod registry;
 pub mod rng;

@@ -4,8 +4,8 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 
 ## Current state
 
-- **Phase:** 12 (multi-blind) — brief docs/briefs/phase12-mbld.md, Claude subagent claude-backend-tnoodle-mbld.
-- **Next step:** `scripts/verify.sh`, commit, then Phase 13 wasm (brief docs/briefs/phase13-wasm.md ready, toolchain installed).
+- **Phase:** 13 (wasm-pack) — brief docs/briefs/phase13-wasm.md, Claude subagent claude-backend-tnoodle-wasm.
+- **Next step:** `scripts/verify.sh` + wasm build + node smoke test, commit, then Phase 14 SVG drawing (brief to write).
 
 | Phase | Status | Tests |
 |-------|--------|-------|
@@ -21,7 +21,7 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 | 9 Square-1 | done | det+upstream exact 205/205; SquareOnePuzzleTest ported |
 | 10 Clock | done | det+upstream exact 205/205 |
 | 11 FTO | done | det+upstream exact 105/105; tables 0.6 s, ~14 MB (peak RSS 43 MiB) |
-| 12 Multi-blind | todo | |
+| 12 Multi-blind | done | mbld.json 4/4 cases exact (det); upstream same state 39/39 cubes; CLI `333mbf --cubes N` |
 | 13 wasm-pack build | todo | |
 | 14 SVG drawing (extra) | todo | |
 
@@ -115,3 +115,6 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 - 2026-12-17: Phase 10 done by Claude subagent claude-backend-tnoodle-clock. verify.sh: 82/82, 16 keys OK.
 - 2026-12-17: Phase 11 done by Claude subagent claude-backend-tnoodle-fto (fto3phase; stateless Search). All 17 upstream
   registry keys ported. verify.sh: 88/88, 17 keys OK.
+- 2026-12-17: Phase 12 done by Claude subagent claude-backend-tnoodle-mbld (tnoodle::multi_bld, CLI 333mbf). Worker spotted a
+  false OK in verify.sh (missing fixture == empty output); fixed: empty output/missing fixture now fail, real 333mbf check
+  added. verify.sh: 92/92, 18 checks OK.
