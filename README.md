@@ -17,7 +17,8 @@ Luis J. Iáñez and the WCA Software Team. This repository is only a translation
   333ni/444ni/555ni, 333fm, 444fast, pyram, skewb, minx, sq1, clock and fto, plus multi-blind,
   and SVG drawing for each of them.
 - `crates/tnoodle-cli`: command-line scrambler.
-- `crates/tnoodle-wasm`: wasm-bindgen build for browsers and Node (see its README).
+- `crates/tnoodle-wasm`: wasm-bindgen build for browsers and Node, published on npm as
+  [`@jimcan92/tnoodle-rs`](https://www.npmjs.com/package/@jimcan92/tnoodle-rs) (see `npm/README.md`).
 
 ```sh
 cargo run --release -p tnoodle-cli -- --list
@@ -30,6 +31,7 @@ cargo run --release -p tnoodle-cli -- 333mbf --cubes 5
 
 - `scripts/verify.sh`: runs the full test suite, then checks the CLI against the fixtures for
   every puzzle.
+- `scripts/build-npm.sh`: builds the npm package `@jimcan92/tnoodle-rs` (browser + Node) into `npm/dist`.
 - `scripts/sb <cmd>`: runs a build command with cargo limited to 2 jobs, and through a
   memory-capped `safe-build` queue if one is installed. Used on low-RAM machines.
 - Regenerating the fixtures: `bash harness/gen-fixtures.sh`. This needs a JDK and a

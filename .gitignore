@@ -4,6 +4,7 @@ pkg/
 pkg-node/
 crates/tnoodle-wasm/pkg*/
 node_modules/
+npm/dist/
 
 # Fixture harness: compiled classes and downloaded jars
 harness/build/
