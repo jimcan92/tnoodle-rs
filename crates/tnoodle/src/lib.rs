@@ -1,2 +1,6 @@
 //! tnoodle — a Rust port of TNoodle (thewca/tnoodle-lib v0.20.1), the official
 //! WCA scramble program. See NOTICE for authors and licensing.
+#![forbid(unsafe_code)]
+pub mod registry;
+pub mod rng;
+pub mod scrambles;

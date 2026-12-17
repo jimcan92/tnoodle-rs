@@ -4,13 +4,13 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 
 ## Current state
 
-- **Phase:** 1 (shared core) — not started.
-- **Next step:** Phase 1, shared core (Java RNG, AlgorithmBuilder, Puzzle traits, generic solveIn).
+- **Phase:** 2 (2x2) — dispatched to codex-backend-tnoodle.
+- **Next step:** verify 2x2 against fixtures/scrambles/222.json, then Phase 3 (3x3/min2phase).
 
 | Phase | Status | Tests |
 |-------|--------|-------|
 | 0 Setup + harness + fixtures | done | fixtures deterministic (2 runs diffed) |
-| 1 Core | todo | |
+| 1 Core | done | 20 pass (rng fixtures: 600 bytes + 660 ops; AlgorithmBuilder/solve_in toy tests) |
 | 2 2x2 | todo | |
 | 3 3x3 (+OH/BLD/FMC) | todo | |
 | 4 4x4 (+ni, fast) | todo | |
@@ -58,6 +58,10 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
   `fixtures/upstream/scrambles/` = unmodified -> Rust (normal mode) must match strings for all other puzzles and
   must reach the same scrambled state for 333*/pyram/skewb. The Rust API exposes the deterministic mode as an option
   (e.g. a `Clock`/solver-RNG parameter); default behaviour mirrors upstream.
+- A9. Core deviations from Java (no fixture impact): appending a pure rotation in CANONICALIZE_MOVES returns an
+  error instead of Java's null/deletion failure; weighted-cost solution reconstruction in generic `solve_in` does not
+  assume unit steps; Java HashMap treeified buckets (>8 collisions) are not emulated (`java_map_order` panics).
+- A10. Unseeded `generate_scramble()` uses fresh OS entropy per call; on wasm the host must supply entropy (phase 13).
 - A7. Single library crate (`crates/tnoodle`) to keep compile time/RAM low; CLI and wasm crates added later.
 
 ## Log
@@ -70,3 +74,6 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 - 2026-12-17: Found upstream nondeterminism (see A8); added `harness/patches/` and the two-variant generator.
   Counts: 2x2/pyra/skewb/clock/sq1 200, 3x3 family 100, 4x4 50 (+ni 30), 5x5 100, 6x6/7x7/555ni 50, minx/fto/444fast 100.
   Generating everything takes ~2-3 min. Phase 0 done.
+- 2026-12-17: Phase 1 done by codex-backend-tnoodle (session 01a28264-007e-7c83-b7af-6861389677f3): JavaRandom/JdkRandom/
+  Sha1Prng (+own SHA-1), Puzzle/PuzzleState/DynPuzzle traits, AlgorithmBuilder, generic solve_in, choose, Java HashMap
+  order helper, ScrambleOptions + VirtualClock, registry stub, fixture test helpers. Manager re-ran: 20/20 pass, guard clean.
