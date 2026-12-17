@@ -36,6 +36,8 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
   `~/dev/projects/tnoodle-ref/tnoodle-lib` (tag v0.20.1, adf797e) and `~/dev/projects/tnoodle-ref/tnoodle`.
 - Harness jars (`harness/lib/*.jar`, git-ignored) come from Maven Central: gwtexporter 2.5.1
   (annotations only), slf4j-api/nop 2.0.17. Re-download commands are in the log below.
+- wasm: target wasm32-unknown-unknown (rustup) and prebuilt wasm-pack 0.15.2 (github.com/wasm-bindgen/wasm-pack, musl
+  binary copied to ~/.cargo/bin), both user-local.
 - Every cargo/java build goes through `scripts/sb` (safe-build, build.slice, cargo `-j 2`, Telegram off).
 
 ## Assumptions and decisions
@@ -71,6 +73,9 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
   The port keeps this per instance (`Mutex<Option<Search>>`); a fresh `registry::get` = a fresh JVM. Our fixtures
   are a sequence (seeds 0..N, then batch) in one JVM per file, and the tests replay that order.
   444ni uses its own `applyOrientation` (plain append, NO_MERGING), not the discarding 333ni/555ni variant.
+- A13. Multi-blind follows the TNoodle server (PuzzleData.generateEfficientScrambles + WCIFScrambleMatcher): one RNG,
+  stream of 333ni scrambles, duplicates dropped, attempts*cubes taken, chunked per attempt, joined with "\n".
+  Seeded variant = SHA1PRNG seeded like generateSeededScrambles. Fixtures: fixtures/mbld.json (+ upstream/).
 - A7. Single library crate (`crates/tnoodle`) to keep compile time/RAM low; CLI and wasm crates added later.
 
 ## Log
