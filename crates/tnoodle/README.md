@@ -144,6 +144,61 @@ Java's `parseColorScheme` returns `null` on bad input; here that is
 
 CLI: `tnoodle-cli <key> --seed S --svg` prints each scramble followed by its SVG.
 
+## Testing (Phase 15b)
+
+Besides the fixture tests (exact seeded output vs. upstream Java), the suite
+ports every upstream tnoodle-lib JUnit test and adds property and thread tests:
+
+- `tests/junit_scrambles.rs`: `HugeScrambleTest`, `AlgorithmBuilderTest`,
+  `NoInspectionThreeByThreeTest`, `NoInspectionFiveByFiveTest`,
+  `SquareOnePuzzleTest`, `ThreeByThreeCubeFewestMovesTest` (one module per
+  Java class, one snake_case function per `@Test`). `benchmarking` is ignored.
+- `tests/junit_fto3phase.rs`: `FtoCubieTest`. The master seed is fixed;
+  `TNOODLE_TEST_SEED=<i64>` replaces it (upstream: `-Dtest.seed`).
+- `tests/junit_scrambleanalysis.rs` (needs `--features analysis`):
+  `ScrambleProviderTest`, `CubeTestTest`, `CubeHelperTest`, `DistributionTest`,
+  `MathUtilsTest`, `StringUtilsTest`, checks of the commons-math3 port, and two
+  ignored statistical runs over 6500 random-state 3x3x3 scrambles.
+- `tests/properties.rs`: one test per registry key over 25-300 seeds: the
+  scramble applies, its inverse returns to solved, its length/shape follows the
+  upstream generator (333 <= 21 moves, ni reorientation tails, 333fm
+  `R' U' F` padding, random-turn counts, pyram tips, sq1 slashes, minx lines,
+  clock order), seeded generation repeats, and SVGs are well-formed XML.
+- `tests/threads.rs`: all 17 puzzles from 51 threads released together
+  (cold solver tables), one instance shared by several threads, and
+  `registry::get` per thread; seeded results equal the single-thread ones.
+
+Upstream randomness (`SecureRandom`) is replaced by seeded streams, so every
+failure is reproducible. Tests that cannot be ported 1:1: the GWT `@Export`
+half of `testNames`, and `testThreads`' `LockHolder` (Rust callers do not lock
+puzzles).
+
+### Scramble analysis (`analysis` feature)
+
+`tnoodle::analysis` ports tnoodle-lib's `scrambleanalysis` module: piece
+orientation/position/parity helpers on `toFaceCube` strings (`cube_helper`),
+the chi-squared and binomial randomness tests (`cube_test`), expected
+distributions (`statistics::distribution`), and the commons-math3 pieces they
+need (`statistics::inference`). It is off by default (no extra code in the
+library or the wasm build) and has no dependencies.
+
+```rust
+use tnoodle::{analysis::{cube_test, scramble_provider}, puzzle::ThreeByThreeCubePuzzle,
+              scrambles::ScrambleOptions};
+let opts = ScrambleOptions { deterministic: true };
+let scrambles = scramble_provider::generate_seeded_wca_scrambles(
+    &ThreeByThreeCubePuzzle, "my-seed", 6500, &opts)?;
+let states = scramble_provider::convert_to_cube_states(&scrambles)?;
+println!("{}", cube_test::test_scrambles_report(&states)?);
+```
+
+```sh
+scripts/sb cargo test --workspace                       # default features
+scripts/sb cargo test -p tnoodle --features analysis    # + scrambleanalysis tests
+# statistical runs (6500 scrambles; deterministic ~30 s, normal mode ~22 min) and benchmarking (~7 min):
+scripts/sb cargo test -p tnoodle --release --features analysis -- --ignored
+```
+
 Run every cargo command through the repository queue wrapper:
 
 ```sh

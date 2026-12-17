@@ -1,6 +1,8 @@
 //! tnoodle — a Rust port of TNoodle (thewca/tnoodle-lib v0.20.1), the official
 //! WCA scramble program. See NOTICE for authors and licensing.
 #![forbid(unsafe_code)]
+#[cfg(feature = "analysis")]
+pub mod analysis;
 pub mod fto3phase;
 pub mod host;
 pub mod java;

@@ -12,3 +12,13 @@ authors.workspace = true
 [dev-dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+[features]
+default = []
+# Port of tnoodle-lib's scrambleanalysis module (statistical scramble checks).
+# Off by default so the library and the wasm build stay the same size.
+analysis = []
+
+[[test]]
+name = "junit_scrambleanalysis"
+required-features = ["analysis"]

@@ -26,6 +26,7 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 | 13 wasm-pack build | done | node smoke 38/38 (all 17 keys == fixtures); wasm 516 KB raw / 196 KB gzip; 444 first call ~0.75 s, fto ~1.1 s |
 | 14 SVG drawing (extra) | done | 14a cubes + 14b others; all 17 keys draw, SVG fixtures exact |
 | 15a correctly rounded trig | done | java::math sin/cos/acos; Python decimal oracle 3881/3881, in-Rust oracle 200300 sin/cos + 20053 acos; wasm smoke 56/56 strict (no tolerance) |
+| 15b test suite | done | all 13 upstream JUnit classes ported (44 @Test + extras); scrambleanalysis module (`analysis` feature); property tests 17 keys x 25-300 seeds; thread tests; workspace 172 pass / 2 ignored; ignored statistical runs pass |
 
 ## Environment (coe-server)
 
@@ -144,6 +145,15 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
   262 of 200300 random sin/cos cases, and in 14 of 20053 acos cases), but they agree with the correctly rounded value on every argument
   the drawings use (tests/trig.rs checks all of them), which is why the fixtures still match. A future drawing
   argument where Java is off by 1 ulp would show up as a fixture mismatch.
+- A16. Test suite (15b): upstream JUnit tests are ported from tnoodle-lib v0.20.1 sources only (no other Rust port was
+  read). SecureRandom / random master seeds become fixed seeds (FtoCubieTest: `TNOODLE_TEST_SEED` overrides).
+  Not portable 1:1: HugeScrambleTest.testNames' GWT `@Export`/`Exportable` half, testThreads' LockHolder (Rust callers
+  don't lock puzzles). `tnoodle::analysis` (feature `analysis`, off by default, no deps) ports scrambleanalysis plus the
+  commons-math3 pieces it uses (chi-square, binomial, regularized gamma); logGamma uses Lanczos for all x >= 0.5 and the
+  binomial pmf uses logGamma, so p-values match commons-math3 to ~1e-14, not bit for bit. Faithfully kept: the two-sided
+  binomial p-value counts the centre twice when k = n/2, p = 0.5 (can exceed 1). CubeHelper's javadoc example "F moves
+  UF to 5" is wrong upstream (the code returns 9 = FR); the test asserts the code's value. Upstream's App.java CLI is not
+  ported (tnoodle-cli/Cargo.toml was out of scope); `cube_test::test_scrambles_report` + `scramble_provider` replace it.
 - 2026-12-17: Public release prep: history rewritten before the first push to drop private absolute paths
   (briefs, verify.sh log path) and a note about unrelated local projects (AGENTS.md); pre-rewrite backup bundle
   kept outside the repo. .gitignore covers pkg/, pkg-node/, node_modules, jars, JDKs and reference checkouts;
@@ -155,3 +165,11 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
   cases, all exact (glibc differs in 5); in-Rust big-number oracle: 100150 args x sin/cos + 20053 acos, all exact,
   0 fast-path fallbacks, glibc differs in 262 + 14; all 121 drawing arguments equal glibc. verify.sh 117/117, 18 OK;
   wasm smoke 56/56 with the 1-ulp tolerance removed; wasm 665869 -> 673334 bytes (+7.3 KB).
+- 2026-12-17: Phase 15b done by Claude subagent claude-test-tnoodle-suite: all 13 upstream JUnit classes / 44 @Test
+  ported (tests/junit_scrambles.rs, junit_fto3phase.rs, junit_scrambleanalysis.rs; one snake_case fn per @Test), the
+  scrambleanalysis module as `tnoodle::analysis` (feature `analysis`, off by default), tests/properties.rs (17 keys x
+  25-300 seeds: apply, inverse -> solved, upstream length/shape rules, determinism, well-formed SVG) and tests/threads.rs
+  (51 threads cold start, shared instance, registry::get per thread; == single-thread). No library bug found.
+  cargo test --workspace 172 pass / 2 ignored (was 117); --features analysis 190 pass / 4 ignored; ignored runs:
+  6500 deterministic seeded 333 scrambles pass all 5 tests (28 s), 6500 normal-mode unseeded pass (21.7 min),
+  CubeTestTest's 20000 random-move scrambles fail them as expected, benchmarking OK. verify.sh 172/172, 18 OK.
