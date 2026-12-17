@@ -65,6 +65,9 @@ impl PuzzleRegistry {
     pub fn get(self) -> Result<Box<dyn DynPuzzle>, Error> {
         match self {
             Self::Two => Ok(Box::new(crate::puzzle::TwoByTwoCubePuzzle)),
+            Self::Three => Ok(Box::new(crate::puzzle::ThreeByThreeCubePuzzle)),
+            Self::ThreeNi => Ok(Box::new(crate::puzzle::NoInspectionThreeByThreeCubePuzzle)),
+            Self::ThreeFm => Ok(Box::new(crate::puzzle::ThreeByThreeCubeFewestMovesPuzzle)),
             Self::Five => Ok(Box::new(crate::puzzle::CubePuzzle::new(5))),
             Self::Six => Ok(Box::new(crate::puzzle::CubePuzzle::new(6))),
             Self::Seven => Ok(Box::new(crate::puzzle::CubePuzzle::new(7))),

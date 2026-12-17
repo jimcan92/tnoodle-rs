@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/tnoodle"]
+members = ["crates/tnoodle", "crates/tnoodle-cli"]
 
 [workspace.package]
 version = "0.1.0"

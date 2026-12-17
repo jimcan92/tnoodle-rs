@@ -231,6 +231,9 @@ fn registry_and_fixture_loader() {
         if matches!(
             p,
             PuzzleRegistry::Two
+                | PuzzleRegistry::Three
+                | PuzzleRegistry::ThreeNi
+                | PuzzleRegistry::ThreeFm
                 | PuzzleRegistry::Five
                 | PuzzleRegistry::Six
                 | PuzzleRegistry::Seven

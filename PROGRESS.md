@@ -4,16 +4,16 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 
 ## Current state
 
-- **Phase:** 3 (3x3 + OH/BLD/FMC, min2phase, CLI) — brief docs/briefs/phase3-333.md. Codex hit its usage limit
-  (resets 18:05 local) after a skeleton; handed to Claude subagent `claude-backend-tnoodle` (uncommitted work in crates/).
-- **Next step:** verify Phase 3, then Phase 4 (4x4/threephase).
+- **Phase:** 4 (4x4 threephase + 444ni + 444fast) — brief docs/briefs/phase4-444.md, worker claude-backend-tnoodle-444
+  (Codex limited until 18:05).
+- **Next step:** verify Phase 4, then Phase 5 (555ni; 555-777 already pass).
 
 | Phase | Status | Tests |
 |-------|--------|-------|
 | 0 Setup + harness + fixtures | done | fixtures deterministic (2 runs diffed) |
 | 1 Core | done | 20 pass (rng fixtures: 600 bytes + 660 ops; AlgorithmBuilder/solve_in toy tests) |
 | 2 2x2 | done | 222: 205/205 det + 205/205 upstream; solver tables fingerprint-equal to Java |
-| 3 3x3 (+OH/BLD/FMC) | todo | |
+| 3 3x3 (+OH/BLD/FMC) | done | det exact 333/333ni/333fm 105/105 each; upstream: same state 10/10 each; 15 min2phase tables fingerprint-equal |
 | 4 4x4 (+ni, fast) | todo | |
 | 5 5x5–7x7 (+555ni) | partly: 555/666/777 pass (105+55+55, both sets); 555ni todo | |
 | 6 Pyraminx | todo | |
@@ -63,6 +63,10 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
   error instead of Java's null/deletion failure; weighted-cost solution reconstruction in generic `solve_in` does not
   assume unit steps; Java HashMap treeified buckets (>8 collisions) are not emulated (`java_map_order` panics).
 - A10. Unseeded `generate_scramble()` uses fresh OS entropy per call; on wasm the host must supply entropy (phase 13).
+- A11. Phase 3 deviations (no fixture impact): min2phase optimal search/next()/isRec not ported (unused by TNoodle);
+  fresh search state per call; `solve_in` maps any min2phase "Error" to None, generation errors -> Err;
+  TNOODLE_333_MIN_DISTANCE env override not ported; 333oh = 333 (no own key upstream); on wasm32 normal mode
+  currently falls back to the virtual clock (TODO phase 13: browser ms clock). CLI: crates/tnoodle-cli.
 - A7. Single library crate (`crates/tnoodle`) to keep compile time/RAM low; CLI and wasm crates added later.
 
 ## Log
@@ -84,3 +88,6 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 - 2026-12-17 13:50: Codex usage limit during Phase 3 (partial min2phase skeleton left uncommitted). Fallback per
   manager rules: Claude subagent continues Phase 3. If a resume finds uncommitted crates/ changes, run
   `scripts/sb cargo test -p tnoodle` and continue Phase 3 from them.
+- 2026-12-17: Phase 3 done by Claude subagent claude-backend-tnoodle (Codex skeleton replaced): min2phase (tables 60-67 ms,
+  Java 131 ms), 333/333ni/333fm, tnoodle-cli. ~6 ms/scramble deterministic, ~207 ms normal (200 ms timemin like upstream).
+  Manager re-ran: 46/46 pass; CLI seed tnoodle-rs-0 == fixture.
