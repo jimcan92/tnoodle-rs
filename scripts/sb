@@ -7,6 +7,9 @@ export PATH="$HOME/.cargo/bin:$PATH"
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
 export SAFE_BUILD_NOTIFY="${SAFE_BUILD_NOTIFY:-0}"   # no notification per test run
 export SAFE_BUILD_PROTECT=0                          # no live build/ dir to protect here
+# Keep local paths (home dir, repo location) out of released binaries and wasm (panic/debug strings).
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME/.cargo/registry/src=/cargo/registry/src --remap-path-prefix=$HOME/.cargo/git/checkouts=/cargo/git --remap-path-prefix=$HOME/.rustup=/rustup --remap-path-prefix=$REPO=tnoodle-rs"
 if [ -x "$HOME/.local/bin/safe-build" ]; then
   exec "$HOME/.local/bin/safe-build" "$@"
 fi
