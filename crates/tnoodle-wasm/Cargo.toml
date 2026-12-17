@@ -4,6 +4,7 @@ description = "WebAssembly (wasm-bindgen) bindings for the tnoodle-rs WCA scramb
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 authors.workspace = true
 
 [lib]

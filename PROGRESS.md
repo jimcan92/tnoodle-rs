@@ -25,6 +25,7 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 | 12 Multi-blind | done | mbld.json 4/4 cases exact (det); upstream same state 39/39 cubes; CLI `333mbf --cubes N` |
 | 13 wasm-pack build | done | node smoke 38/38 (all 17 keys == fixtures); wasm 516 KB raw / 196 KB gzip; 444 first call ~0.75 s, fto ~1.1 s |
 | 14 SVG drawing (extra) | done | 14a cubes + 14b others; all 17 keys draw, SVG fixtures exact |
+| 15a correctly rounded trig | done | java::math sin/cos/acos; Python decimal oracle 3881/3881, in-Rust oracle 200300 sin/cos + 20053 acos; wasm smoke 56/56 strict (no tolerance) |
 
 ## Environment (coe-server)
 
@@ -136,10 +137,21 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
   wasm drawScramble + smoke 56/56; wasm 516 KB -> 666 KB (241 KB gzip). Manager re-ran verify.sh 110/110, smoke 56/56,
   clippy/fmt clean. ALL PHASES (incl. extra 14) DONE.
 - A15. Megaminx SVG face order comes from a Java HashMap<Face,Path> keyed by enum identity hash -> not stable across
-  JVMs upstream; port hard-codes the fixture order (FACE_DRAW_ORDER). wasm32 libm sin(toRadians(240)) is 1 ulp off
-  glibc/Java (-0.8660254037844385 vs ...384), so wasm clock SVGs differ in that token only (smoke test tolerates exactly
-  that); native exactness assumes glibc libm. Fix if needed: correctly rounded sin/cos.
+  JVMs upstream; port hard-codes the fixture order (FACE_DRAW_ORDER). Trig in the drawings goes through
+  tnoodle::java::math (phase 15a): correctly rounded sin/cos/acos in pure Rust, identical on every target, so
+  wasm SVGs are byte-identical to native (before 15a, wasm32 libm gave sin(toRadians(240)) = -0.8660254037844385,
+  1 ulp off). Java HotSpot and glibc are NOT correctly rounded in general (glibc differed from the exact value in
+  262 of 200300 random sin/cos cases, and in 14 of 20053 acos cases), but they agree with the correctly rounded value on every argument
+  the drawings use (tests/trig.rs checks all of them), which is why the fixtures still match. A future drawing
+  argument where Java is off by 1 ulp would show up as a fixture mismatch.
 - 2026-12-17: Public release prep: history rewritten before the first push to drop private absolute paths
   (briefs, verify.sh log path) and a note about unrelated local projects (AGENTS.md); pre-rewrite backup bundle
   kept outside the repo. .gitignore covers pkg/, pkg-node/, node_modules, jars, JDKs and reference checkouts;
   scripts/sb falls back to running directly when safe-build is absent; README credits TNoodle. verify.sh 110/110.
+- 2026-12-17: Phase 15a done by Claude subagent claude-backend-tnoodle-trig: crates/tnoodle/src/java/math.rs
+  (double-double fast path with Cody-Waite reduction + Ziv rounding test; big fixed-point fallback with Machin pi
+  and exact long-division reduction for the whole double range; acos via Newton on sin). All .sin()/.cos()/.acos()
+  in the drawing code replaced. Oracles: harness/trig_oracle.py (Python decimal, 110 digits) -> 3881 committed
+  cases, all exact (glibc differs in 5); in-Rust big-number oracle: 100150 args x sin/cos + 20053 acos, all exact,
+  0 fast-path fallbacks, glibc differs in 262 + 14; all 121 drawing arguments equal glibc. verify.sh 117/117, 18 OK;
+  wasm smoke 56/56 with the 1-ulp tolerance removed; wasm 665869 -> 673334 bytes (+7.3 KB).

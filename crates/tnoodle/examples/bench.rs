@@ -29,7 +29,9 @@ fn main() {
         );
         return;
     }
-    let key = args.first().expect("usage: bench <puzzle-key> <N> [max-warm-seconds]");
+    let key = args
+        .first()
+        .expect("usage: bench <puzzle-key> <N> [max-warm-seconds]");
     let n: usize = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(50);
     let max_s: f64 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(120.0);
 
@@ -60,7 +62,10 @@ fn main() {
     } else {
         (times[done / 2 - 1] + times[done / 2]) / 2.0
     };
-    let (min, max) = (times.first().copied().unwrap_or(0.0), times.last().copied().unwrap_or(0.0));
+    let (min, max) = (
+        times.first().copied().unwrap_or(0.0),
+        times.last().copied().unwrap_or(0.0),
+    );
     println!(
         "{{\"engine\":\"rust-native\",\"key\":\"{key}\",\"n_requested\":{n},\"n\":{done},\"cold_ms\":{cold_ms:.3},\"warm_median_ms\":{median:.3},\"warm_mean_ms\":{mean:.3},\"warm_min_ms\":{min:.3},\"warm_max_ms\":{max:.3},\"peak_rss_mb\":{:.1}}}",
         peak_rss_mb()

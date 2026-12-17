@@ -4,6 +4,7 @@ use std::hash::{Hash, Hasher};
 
 use crate::{
     java::java_to_radians as to_radians,
+    java::math::{acos, cos, sin},
     rng::JavaRandom,
     scrambles::{
         ColorScheme, Error, Puzzle, PuzzleState, PuzzleStateAndGenerator, ScrambleOptions,
@@ -211,7 +212,7 @@ const PIN_RADIUS: i32 = 4;
 const GAP: i32 = 5;
 
 fn arrow_angle() -> f64 {
-    std::f64::consts::PI / 2.0 - (ARROW_RADIUS as f64 / ARROW_HEIGHT as f64).acos()
+    std::f64::consts::PI / 2.0 - acos(ARROW_RADIUS as f64 / ARROW_HEIGHT as f64)
 }
 
 fn clock_preferred_size() -> Dimension {
@@ -310,9 +311,9 @@ fn draw_clock(g: &mut Svg, clock: usize, position: i32, right_side_up: bool, sch
     let (ar, angle) = (ARROW_RADIUS as f64, arrow_angle());
     let mut arrow = Element::path();
     arrow.move_to(0.0, 0.0);
-    arrow.line_to(ar * angle.cos(), -ar * angle.sin());
+    arrow.line_to(ar * cos(angle), -ar * sin(angle));
     arrow.line_to(0.0, -ARROW_HEIGHT as f64);
-    arrow.line_to(-ar * angle.cos(), -ar * angle.sin());
+    arrow.line_to(-ar * cos(angle), -ar * sin(angle));
     arrow.close_path();
     arrow.set_stroke(color(scheme, &format!("{side_prefix}HandBorder")));
     arrow.set_transform(Some(&t));

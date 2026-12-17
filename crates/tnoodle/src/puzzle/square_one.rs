@@ -1,6 +1,7 @@
 //! Port of puzzle/SquareOnePuzzle.java (state model, scrambling and drawing).
 use crate::{
     java::java_to_radians as to_radians,
+    java::math::{cos, sin},
     rng::JavaRandom,
     scrambles::{
         AlgorithmBuilder, ColorScheme, Error, MergingMode, Puzzle, PuzzleState,
@@ -285,7 +286,7 @@ const RADIUS: i32 = 32;
 const MULTIPLIER: f64 = 1.4;
 
 fn radius_multiplier() -> f64 {
-    2f64.sqrt() * to_radians(15.0).cos()
+    2f64.sqrt() * cos(to_radians(15.0))
 }
 
 fn sq1_image_size() -> Dimension {
@@ -304,7 +305,7 @@ fn draw_square_one(state: &SquareOneState, scheme: &ColorScheme) -> Svg {
     let (width, height) = (dim.width as f64, dim.height as f64);
     let radius = RADIUS as f64;
     let half_square_width = (radius * radius_multiplier() * MULTIPLIER) / 2f64.sqrt();
-    let edge_width = (2 * RADIUS) as f64 * MULTIPLIER * to_radians(15.0).sin();
+    let edge_width = (2 * RADIUS) as f64 * MULTIPLIER * sin(to_radians(15.0));
     let corner_width = half_square_width - edge_width / 2.0;
     let mid_x = width / 2.0 - half_square_width;
     let mid_y = height / 2.0 - radius * (MULTIPLIER - 1.0) / 2.0;
@@ -453,8 +454,8 @@ fn wedge_poly(x: f64, y: f64) -> Vec<Element> {
 
 fn corner_poly(x: f64, y: f64) -> Vec<Element> {
     let radius = RADIUS as f64;
-    let tempx = radius * (1.0 + to_radians(75.0).cos() / 2f64.sqrt());
-    let tempy = radius * to_radians(75.0).sin() / 2f64.sqrt();
+    let tempx = radius * (1.0 + cos(to_radians(75.0)) / 2f64.sqrt());
+    let tempy = radius * sin(to_radians(75.0)) / 2f64.sqrt();
     let temp_x = radius / 2.0;
     let temp_y = 3f64.sqrt() * radius / 2.0;
     let m = MULTIPLIER;

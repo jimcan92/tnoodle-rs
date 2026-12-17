@@ -35,11 +35,8 @@ for all 17 keys, unseeded `scramble(key)`, `drawScramble` against every `svg` en
 (`fixtures/scrambles/` and `fixtures/upstream/scrambles/`), `seededMultiBld` against `fixtures/mbld.json`
 case 1, and errors.
 
-Known wasm-only deviation: `sin` on wasm32-unknown-unknown comes from Rust's libm (a musl/fdlibm port), which
-gives `sin(4.1887902047863905)` (= `toRadians(240)`) = `-0.8660254037844385`, 1 ulp from the correctly
-rounded `-0.8660254037844384` returned by Java (HotSpot) and glibc. Clock drawings with a tick or hand at
-240 degrees therefore print that number differently in wasm (native builds are byte-identical). The smoke
-test accepts exactly this token pair and reports it as a known deviation.
+Trig in the drawings uses `tnoodle::java::math` (correctly rounded `sin`/`cos`/`acos` in pure Rust), so wasm
+SVGs are byte-identical to native builds and to the fixtures; the smoke test compares them exactly.
 
 ## Demo
 

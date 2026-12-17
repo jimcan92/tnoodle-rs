@@ -3,6 +3,7 @@ use super::pyraminx_solver::{
     pack_corner_orient, pack_edge_orient, pack_edge_perm, PyraminxSolver, PyraminxSolverState,
 };
 use crate::{
+    java::math::{cos, sin},
     rng::JavaRandom,
     scrambles::{
         ColorScheme, Error, Puzzle, PuzzleState, PuzzleStateAndGenerator, ScrambleOptions,
@@ -375,7 +376,7 @@ fn triangle(pointup: bool) -> Element {
     }
     let mut p = Element::path();
     for (ch, a) in angs.iter().enumerate() {
-        let (x, y) = (rad * a.cos(), rad * a.sin());
+        let (x, y) = (rad * cos(*a), rad * sin(*a));
         if ch == 0 {
             p.move_to(x, y);
         } else {

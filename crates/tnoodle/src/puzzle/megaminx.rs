@@ -1,6 +1,7 @@
 //! Port of puzzle/MegaminxPuzzle.java (sticker image model, Pochmann-style
 //! scrambles and drawing).
 use crate::{
+    java::math::{cos, sin},
     rng::JavaRandom,
     scrambles::{
         java_string_map_order, ColorScheme, Error, Puzzle, PuzzleState, PuzzleStateAndGenerator,
@@ -473,8 +474,8 @@ const FACE_DRAW_ORDER: [MegaminxFace; 12] = [
 
 fn megaminx_image_size() -> Dimension {
     use std::f64::consts::PI;
-    let unfold_height = 2.0 + 3.0 * (0.3 * PI).sin() + (0.1 * PI).sin();
-    let unfold_width = 4.0 * (0.1 * PI).cos() + 2.0 * (0.3 * PI).cos();
+    let unfold_height = 2.0 + 3.0 * sin(0.3 * PI) + sin(0.1 * PI);
+    let unfold_width = 4.0 * cos(0.1 * PI) + 2.0 * cos(0.3 * PI);
     Dimension::new(
         (unfold_width * 2.0 * MINX_RAD as f64 + (3 * GAP) as f64) as i32,
         (unfold_height * MINX_RAD as f64 + (2 * GAP) as f64) as i32,
@@ -499,16 +500,16 @@ impl Geometry {
         use std::f64::consts::PI;
         let rad = MINX_RAD as f64;
         let gap = GAP as f64;
-        let x = rad * (2.0 * (1.0 - (0.6 * PI).cos())).sqrt();
-        let a = rad * (0.1 * PI).cos();
-        let b = x * (0.1 * PI).cos();
-        let c = x * (0.3 * PI).cos();
-        let d = x * (0.1 * PI).sin();
-        let e = x * (0.3 * PI).sin();
+        let x = rad * (2.0 * (1.0 - cos(0.6 * PI))).sqrt();
+        let a = rad * cos(0.1 * PI);
+        let b = x * cos(0.1 * PI);
+        let c = x * cos(0.3 * PI);
+        let d = x * sin(0.1 * PI);
+        let e = x * sin(0.3 * PI);
         let left_center_x = gap + a + b + d / 2.0;
         let left_center_y = gap + x + rad - d;
-        let f = (0.1 * PI).cos();
-        let gg = (0.2 * PI).cos();
+        let f = cos(0.1 * PI);
+        let gg = cos(0.2 * PI);
         let magic_shift_number = d * 0.6 + rad * (f + gg);
         let shift = left_center_x + magic_shift_number;
         Self {
@@ -570,7 +571,7 @@ fn pentagon(pointup: bool) -> Element {
     let rad = MINX_RAD as f64;
     let pts: Vec<(f64, f64)> = angs
         .iter()
-        .map(|a| (rad * a.cos(), rad * a.sin()))
+        .map(|a| (rad * cos(*a), rad * sin(*a)))
         .collect();
     let mut p = Element::path();
     p.move_to(pts[0].0, pts[0].1);

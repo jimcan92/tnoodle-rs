@@ -1,5 +1,6 @@
 //! `svglite.Transform`: a 2D affine matrix [a c e; b d f; 0 0 1].
 use super::d2s;
+use crate::java::math::{cos, sin};
 
 const NEAR_THRESHOLD: f64 = 0.000001;
 
@@ -63,7 +64,7 @@ impl Transform {
         t
     }
     pub fn rotate_instance(radians: f64) -> Self {
-        let (sin, cos) = (radians.sin(), radians.cos());
+        let (sin, cos) = (sin(radians), cos(radians));
         Self::new(cos, sin, -sin, cos, 0.0, 0.0)
     }
     pub fn rotate_about(&mut self, radians: f64, anchor_x: f64, anchor_y: f64) {
