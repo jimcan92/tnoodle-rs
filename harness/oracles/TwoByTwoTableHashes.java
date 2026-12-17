@@ -1,7 +1,7 @@
 // Read-only oracle for the golden table hashes in puzzle_222.rs.
 // From the repo root, with the existing upstream harness classes:
 // scripts/sb "$JAVA_HOME/bin/java" -XX:-UsePerfData -cp harness/build/classes-upstream \
-//   crates/tnoodle/tests/reference/TwoByTwoTableHashes.java
+//   harness/oracles/TwoByTwoTableHashes.java
 import java.lang.reflect.Field;
 import org.worldcubeassociation.tnoodle.puzzle.TwoByTwoSolver;
 

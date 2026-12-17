@@ -1,5 +1,5 @@
 // Oracle for tnoodle::java::double_to_string. Prints "<hex bits> <Double.toString>" lines.
-// Run: java crates/tnoodle/tests/reference/DoubleToStringOracle.java > crates/tnoodle/src/java/double_to_string_cases.txt
+// Run: java harness/oracles/DoubleToStringOracle.java > crates/tnoodle/src/java/double_to_string_cases.txt
 import java.util.Random;
 
 public class DoubleToStringOracle {

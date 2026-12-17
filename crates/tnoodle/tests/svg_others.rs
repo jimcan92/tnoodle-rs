@@ -74,7 +74,7 @@ fn face_names_and_sizes() {
     assert_eq!((s.width, s.height), (217, 187));
 }
 
-/// Extra reference data from `tests/reference/SvgOracle.java` (all 17 keys,
+/// Extra reference data from `harness/oracles/SvgOracle.java` (all 17 keys,
 /// random walks incl. states the fixtures never reach). Opt-in:
 /// `TNOODLE_SVG_ORACLE=<file> cargo test --test svg_others -- --ignored`.
 #[test]

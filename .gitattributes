@@ -1,0 +1,8 @@
+# The library, CLI and wasm bindings are pure Rust. Everything below is test, benchmark or demo tooling
+# (Java reference oracles that run the original TNoodle, JS glue for testing the wasm build), so GitHub's
+# language bar leaves it out.
+harness/** linguist-vendored
+bench/** linguist-vendored
+scripts/** linguist-vendored
+crates/tnoodle-wasm/www/** linguist-vendored
+crates/tnoodle-wasm/tests/** linguist-vendored

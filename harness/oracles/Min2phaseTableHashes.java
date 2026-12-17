@@ -1,5 +1,5 @@
 // Read-only upstream oracle. Run with scripts/sb java -XX:-UsePerfData -cp
-// harness/build/classes-upstream crates/tnoodle/tests/reference/Min2phaseTableHashes.java
+// harness/build/classes-upstream harness/oracles/Min2phaseTableHashes.java
 import java.lang.reflect.*;
 import cs.min2phase.Search;
 class Min2phaseTableHashes {

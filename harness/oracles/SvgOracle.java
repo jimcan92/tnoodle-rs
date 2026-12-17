@@ -3,7 +3,7 @@
 // Output lines: "<key>\t<scramble>\t<svg>", with \ newline tab escaped as \\ \n \t.
 // From the repo root:
 //   scripts/sb ~/.local/opt/jdk-17*/bin/java -Xmx512m -cp "harness/build/classes-upstream:harness/lib/*" \
-//     crates/tnoodle/tests/reference/SvgOracle.java [walksPerPuzzle] > /path/to/svg-oracle.txt
+//     harness/oracles/SvgOracle.java [walksPerPuzzle] > /path/to/svg-oracle.txt
 //   TNOODLE_SVG_ORACLE=/path/to/svg-oracle.txt scripts/sb cargo test -p tnoodle --test svg_others -- --ignored
 import java.util.*;
 import org.worldcubeassociation.tnoodle.scrambles.Puzzle;

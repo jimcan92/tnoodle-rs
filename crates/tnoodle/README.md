@@ -99,7 +99,7 @@ moves of solved. `555`/`666`/`777` use the generic random-turn generator unchang
 Both fixture families match exact seeded and batch strings for all four keys.
 Regression tests also compare all four solver-table fingerprints against the
 upstream Java build; the small read-only Java oracle is retained under
-`tests/reference/` for reproducibility and is not needed to run Cargo tests.
+`harness/oracles/` (repo root) for reproducibility and is not needed to run Cargo tests.
 
 Additional boundary behavior: degenerate size-0/1 puzzles are rejected instead
 of exposing Java's unusable edge cases. Images are shape/color checked, but
@@ -117,7 +117,7 @@ attribute/style maps are `java::JavaHashMap` (JDK 17 iteration order, including
 resizes and `new HashMap<>(other)` pre-sizing) and numbers print with
 `java::java_double_to_string`, a port of JDK 17 `FloatingDecimal` (not Rust's
 shortest representation; e.g. `1.0E23` prints `9.999999999999999E22`). Its unit
-test checks 8000+ values produced by `tests/reference/DoubleToStringOracle.java`.
+test checks 8000+ values produced by `harness/oracles/DoubleToStringOracle.java`.
 
 Drawing API on `Puzzle` (and object-safe on `DynPuzzle`):
 `default_color_scheme()`, `face_names()` (sorted), `parse_color_scheme(&str)`,
@@ -133,10 +133,10 @@ Megaminx caveat: upstream iterates a `HashMap<Face, Path>` whose enum keys
 hash by JVM identity hash, so the order of the 12 face groups in Java's SVG
 depends on the JVM run (same elements, different order). The port uses the
 order of every fixture SVG (DR, B, DBL, U, BL, R, L, DL, F, BR, DBR, D);
-`tests/reference/SvgOracle.java` run in another JVM context produced another
+`harness/oracles/SvgOracle.java` run in another JVM context produced another
 order, with otherwise identical elements.
 
-Extra reference data: `tests/reference/SvgOracle.java` draws the solved state
+Extra reference data: `harness/oracles/SvgOracle.java` draws the solved state
 and 20 random walks per key; `svg_others::svg_oracle_file` (ignored, needs
 `TNOODLE_SVG_ORACLE=<file>`) compares them (see the file header).
 Java's `parseColorScheme` returns `null` on bad input; here that is

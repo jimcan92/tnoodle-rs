@@ -13,7 +13,7 @@ fn hash(values: impl IntoIterator<Item = i32>) -> u64 {
 
 #[test]
 fn java_table_fingerprints() {
-    // Oracle: tests/reference/Min2phaseTableHashes.java (FNV-1a over Java
+    // Oracle: harness/oracles/Min2phaseTableHashes.java (FNV-1a over Java
     // big-endian int values of every CoordCube table entry).
     let start = std::time::Instant::now();
     let t = tables();

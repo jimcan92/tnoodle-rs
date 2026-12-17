@@ -42,7 +42,7 @@ fn coordinates_and_table_inverses_exhaustive() {
 #[test]
 fn tables_match_upstream_java_fingerprints() {
     // FNV-1a over Java big-endian int values; oracle source is retained in
-    // tests/reference/TwoByTwoTableHashes.java. Covers every table entry.
+    // harness/oracles/TwoByTwoTableHashes.java. Covers every table entry.
     fn hash(values: impl IntoIterator<Item = i32>) -> u64 {
         values
             .into_iter()
