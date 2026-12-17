@@ -42,6 +42,7 @@ impl Puzzle for FourByFourRandomTurnsCubePuzzle {
     fn solved_state(&self) -> CubeState {
         self.cube.solved_state()
     }
+    crate::puzzle::cube::cube_drawing!();
     fn solve_in(&self, state: &CubeState, n: i32) -> Result<Option<String>, Error> {
         self.cube.solve_in(state, n)
     }

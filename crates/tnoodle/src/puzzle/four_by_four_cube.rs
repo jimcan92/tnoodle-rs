@@ -63,6 +63,7 @@ impl Puzzle for FourByFourCubePuzzle {
     fn solved_state(&self) -> CubeState {
         CubeState::solved(4)
     }
+    crate::puzzle::cube::cube_drawing!();
     fn generate_random_moves(
         &self,
         r: &mut dyn JavaRandom,

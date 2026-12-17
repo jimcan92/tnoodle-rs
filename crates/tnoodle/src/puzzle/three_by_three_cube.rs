@@ -105,6 +105,7 @@ impl Puzzle for ThreeByThreeCubePuzzle {
     fn solved_state(&self) -> CubeState {
         CubeState::solved(3)
     }
+    crate::puzzle::cube::cube_drawing!();
     fn solve_in(&self, state: &CubeState, n: i32) -> Result<Option<String>, Error> {
         self.solve_in_with(state, n, None, None, false)
     }

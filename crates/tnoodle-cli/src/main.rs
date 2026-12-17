@@ -1,7 +1,7 @@
 //! tnoodle-cli: print WCA scrambles from tnoodle-rs.
 //!
 //! Usage:
-//!   tnoodle-cli <puzzle-key> [--seed S] [--count N] [--deterministic]
+//!   tnoodle-cli <puzzle-key> [--seed S] [--count N] [--deterministic] [--svg]
 //!   tnoodle-cli 333mbf --cubes N [--attempts A] [--seed S] [--deterministic]
 //!   tnoodle-cli --list
 //!
@@ -9,6 +9,10 @@
 //! `generateSeededScrambles(seed, count)` (one shared seeded RNG). Without it,
 //! fresh OS entropy is used. `--deterministic` selects the reproducible
 //! virtual-clock / fixed-solver-RNG mode (see PROGRESS.md A8).
+//!
+//! `--svg` prints each scramble followed by its SVG drawing on the next lines
+//! (TNoodle's `drawScramble(scramble, null)`, default colour scheme). Puzzles
+//! whose drawing is not ported yet fail with "not yet drawable".
 //!
 //! `333mbf` prints `--attempts` multi-blind attempts (default 1) separated by
 //! a blank line, one 333ni scramble per cube line (PROGRESS.md A13).
@@ -20,7 +24,7 @@ use tnoodle::{
     scrambles::ScrambleOptions,
 };
 
-const USAGE: &str = "usage: tnoodle-cli <puzzle-key> [--seed S] [--count N] [--deterministic]\n       tnoodle-cli 333mbf --cubes N [--attempts A] [--seed S] [--deterministic]\n       tnoodle-cli --list";
+const USAGE: &str = "usage: tnoodle-cli <puzzle-key> [--seed S] [--count N] [--deterministic] [--svg]\n       tnoodle-cli 333mbf --cubes N [--attempts A] [--seed S] [--deterministic]\n       tnoodle-cli --list";
 const MBLD_KEY: &str = "333mbf";
 
 struct Args {
@@ -28,6 +32,7 @@ struct Args {
     seed: Option<String>,
     count: usize,
     deterministic: bool,
+    svg: bool,
     cubes: Option<usize>,
     attempts: Option<usize>,
 }
@@ -43,6 +48,7 @@ fn parse(mut it: impl Iterator<Item = String>) -> Result<Command, String> {
     let mut seed = None;
     let mut count = 1usize;
     let mut deterministic = false;
+    let mut svg = false;
     let mut cubes = None;
     let mut attempts = None;
     let number = |flag: &str, v: &str| -> Result<usize, String> {
@@ -58,6 +64,7 @@ fn parse(mut it: impl Iterator<Item = String>) -> Result<Command, String> {
                 count = v.parse().map_err(|_| format!("invalid --count: {v}"))?;
             }
             "--deterministic" => deterministic = true,
+            "--svg" => svg = true,
             "--cubes" => {
                 cubes = Some(number(
                     "--cubes",
@@ -92,6 +99,9 @@ fn parse(mut it: impl Iterator<Item = String>) -> Result<Command, String> {
         if cubes.is_none() {
             return Err(format!("{MBLD_KEY} needs --cubes N"));
         }
+        if svg {
+            return Err(format!("--svg does not apply to {MBLD_KEY}"));
+        }
     } else if cubes.is_some() || attempts.is_some() {
         return Err(format!("--cubes/--attempts only apply to {MBLD_KEY}"));
     }
@@ -100,6 +110,7 @@ fn parse(mut it: impl Iterator<Item = String>) -> Result<Command, String> {
         seed,
         count,
         deterministic,
+        svg,
         cubes,
         attempts,
     }))
@@ -141,6 +152,12 @@ fn run(args: Args) -> Result<(), String> {
     };
     for s in scrambles {
         println!("{s}");
+        if args.svg {
+            println!(
+                "{}",
+                puzzle.draw_scramble_svg(&s).map_err(|e| e.to_string())?
+            );
+        }
     }
     Ok(())
 }

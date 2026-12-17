@@ -126,3 +126,8 @@ Resume here after any stop: read this file top to bottom, then `git log --onelin
 - 2026-12-17: Phase 13 done by Claude subagent claude-backend-tnoodle-wasm: crates/tnoodle-wasm (wasm-bindgen + js-sys),
   web + nodejs builds, node smoke test 38/38, demo page. Manager re-ran verify.sh (93/93), both builds, smoke 38/38.
   ALL REQUESTED PHASES DONE. Continuing with extra phase 14 (SVG drawing).
+- 2026-12-17 14:58: server OOM (7.2 GB process outside this repo) killed the Phase 14a worker; its partial files were kept.
+- 2026-12-17: Phase 14a done by Claude subagent claude-backend-tnoodle-svg (audited + finished the killed worker's java/,
+  svglite/ files): JDK 17 Double.toString port (8039 oracle cases), JavaHashMap, svglite, Puzzle drawing API
+  (NotYetDrawable for 14b puzzles), cube drawings, CLI --svg. SVG 33/33 deterministic + 33/33 upstream.
+  Manager re-ran verify.sh (103/103, 18 checks OK), clippy clean, fmt clean, wasm32 lib build OK.

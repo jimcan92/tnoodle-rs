@@ -1,6 +1,10 @@
-//! Non-drawing port of puzzle/CubePuzzle.java. TODO: SVG/color/preferred-size hooks.
+//! Port of puzzle/CubePuzzle.java (state, moves and SVG drawing).
 use super::two_by_two_solver::{pack_orient, pack_perm, TwoByTwoState};
-use crate::scrambles::{java_map_order, Error, Puzzle, PuzzleState};
+use crate::{
+    java::JavaHashMap,
+    scrambles::{java_map_order, ColorScheme, Error, Puzzle, PuzzleState},
+    svglite::{Color, Dimension, Element, Svg},
+};
 use std::{
     fmt,
     hash::{Hash, Hasher},
@@ -138,7 +142,95 @@ impl Puzzle for CubePuzzle {
     fn solved_state(&self) -> CubeState {
         CubeState::solved(self.size)
     }
+    crate::puzzle::cube::cube_drawing!();
 }
+
+const GAP: i32 = 2;
+const CUBIE_SIZE: i32 = 10;
+
+/// CubePuzzle.getDefaultColorScheme: `new HashMap<>(defaultColorScheme)`.
+pub fn cube_default_color_scheme() -> ColorScheme {
+    let mut scheme = JavaHashMap::new();
+    for (face, color) in [
+        ("B", Color::BLUE),
+        ("D", Color::YELLOW),
+        ("F", Color::GREEN),
+        ("L", Color::ORANGE),
+        ("R", Color::RED),
+        ("U", Color::WHITE),
+    ] {
+        scheme.put(face, color);
+    }
+    JavaHashMap::copy_of(&scheme)
+}
+
+/// CubePuzzle.getPreferredSize (getImageSize(gap, cubieSize, size)).
+pub fn cube_preferred_size(size: usize) -> Dimension {
+    let size = size as i32;
+    Dimension::new(
+        (size * CUBIE_SIZE + GAP) * 4 + GAP,
+        (size * CUBIE_SIZE + GAP) * 3 + GAP,
+    )
+}
+
+/// CubeState.drawScramble: the net L, D, B, R, U, F (Java's paint order),
+/// one rectangle per sticker, row by row.
+pub fn draw_cube(state: &CubeState, scheme: &ColorScheme) -> Svg {
+    let size = state.size();
+    let n = size as i32 * CUBIE_SIZE;
+    let mut svg = Element::svg(cube_preferred_size(size));
+    for (face, x, y) in [
+        (Face::L, GAP, 2 * GAP + n),
+        (Face::D, 2 * GAP + n, 3 * GAP + 2 * n),
+        (Face::B, 4 * GAP + 3 * n, 2 * GAP + n),
+        (Face::R, 3 * GAP + 2 * n, 2 * GAP + n),
+        (Face::U, 2 * GAP + n, GAP),
+        (Face::F, 2 * GAP + n, 2 * GAP + n),
+    ] {
+        for row in 0..size {
+            for col in 0..size {
+                let tempx = x + col as i32 * CUBIE_SIZE;
+                let tempy = y + row as i32 * CUBIE_SIZE;
+                let mut rect = Element::rectangle(
+                    tempx as f64,
+                    tempy as f64,
+                    CUBIE_SIZE as f64,
+                    CUBIE_SIZE as f64,
+                );
+                let sticker = Face::ALL[state.sticker(face, row, col) as usize];
+                rect.set_fill(scheme.get(&sticker.to_string()).copied());
+                rect.set_stroke(Some(Color::BLACK));
+                svg.append_child(rect);
+            }
+        }
+    }
+    svg
+}
+
+/// The CubePuzzle drawing hooks, for every `Puzzle` impl whose state is a
+/// [`CubeState`] (the 333/444/... subclasses inherit them in Java).
+macro_rules! cube_drawing {
+    () => {
+        fn default_color_scheme(
+            &self,
+        ) -> Result<$crate::scrambles::ColorScheme, $crate::scrambles::Error> {
+            Ok($crate::puzzle::cube::cube_default_color_scheme())
+        }
+        fn preferred_size(&self) -> Result<$crate::svglite::Dimension, $crate::scrambles::Error> {
+            Ok($crate::puzzle::cube::cube_preferred_size(
+                $crate::scrambles::Puzzle::solved_state(self).size(),
+            ))
+        }
+        fn draw_state(
+            &self,
+            state: &$crate::puzzle::CubeState,
+            scheme: &$crate::scrambles::ColorScheme,
+        ) -> Result<$crate::svglite::Svg, $crate::scrambles::Error> {
+            Ok($crate::puzzle::cube::draw_cube(state, scheme))
+        }
+    };
+}
+pub(crate) use cube_drawing;
 
 /// Flat face/row/column sticker image in R,U,F,L,D,B order. Cached normalization
 /// is excluded from equality/hash; Arc makes immutable state clones inexpensive.

@@ -31,6 +31,7 @@ impl Puzzle for TwoByTwoCubePuzzle {
     fn solved_state(&self) -> CubeState {
         CubeState::solved(2)
     }
+    crate::puzzle::cube::cube_drawing!();
     fn generate_random_moves(
         &self,
         r: &mut dyn JavaRandom,

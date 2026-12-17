@@ -70,7 +70,7 @@ Compatibility details and limits:
 - Empty successor sets return `NoScrambleSuccessor` rather than Java's assertion
   or null-related failure. An impossible WCA distance can still loop indefinitely,
   matching upstream; puzzle implementations must supply feasible parameters.
-- SVG/color/drawing functionality belongs in a later drawing module.
+- Drawing (SVG, colour schemes) is described under "SVG drawing (Phase 14)" below.
 
 Tests in `tests/common/mod.rs` load both fixture families. Later phases can call
 `common::assert_puzzle(name, &puzzle, state_equivalence_assertion)` from one test.
@@ -106,7 +106,31 @@ of exposing Java's unusable edge cases. Images are shape/color checked, but
 physical solvability is the caller's responsibility, as upstream. Solver
 coordinates are checked; negative bounds return no solution, and exact lengths
 20 or greater return an error instead of Java's fixed-array failure. Large
-`solve_in` upper bounds still accept short solutions. SVG remains deferred.
+`solve_in` upper bounds still accept short solutions.
+
+## SVG drawing (Phase 14)
+
+`svglite` ports tnoodle-lib's tiny SVG DOM (one `Element` type with `svg`,
+`group`, `path`, `rectangle`, `ellipse`/`circle`, `text` constructors, plus
+`Transform`, `Color`, `Dimension`, `Point2D`). Output is byte-identical to Java:
+attribute/style maps are `java::JavaHashMap` (JDK 17 iteration order, including
+resizes and `new HashMap<>(other)` pre-sizing) and numbers print with
+`java::java_double_to_string`, a port of JDK 17 `FloatingDecimal` (not Rust's
+shortest representation; e.g. `1.0E23` prints `9.999999999999999E22`). Its unit
+test checks 8000+ values produced by `tests/reference/DoubleToStringOracle.java`.
+
+Drawing API on `Puzzle` (and object-safe on `DynPuzzle`):
+`default_color_scheme()`, `face_names()` (sorted), `parse_color_scheme(&str)`,
+`preferred_size()`, `preferred_size_within(max_w, max_h)`,
+`draw_scramble(scramble, Option<&ColorScheme>) -> Svg` and
+`draw_scramble_svg(scramble) -> String` (= Java `drawScramble(s, null).toString()`).
+Puzzles implement three hooks (`default_color_scheme`, `preferred_size`,
+`draw_state`); the defaults return `Error::NotYetDrawable`. All NxN cube keys
+(222-777, 444fast, 333ni/444ni/555ni, 333fm) draw; the others are phase 14b.
+Java's `parseColorScheme` returns `null` on bad input; here that is
+`Error::InvalidColorScheme`. Colours parsed from hex have alpha 0, as in Java.
+
+CLI: `tnoodle-cli <key> --seed S --svg` prints each scramble followed by its SVG.
 
 Run every cargo command through the repository queue wrapper:
 

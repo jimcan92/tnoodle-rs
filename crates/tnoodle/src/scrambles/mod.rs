@@ -1,8 +1,11 @@
-//! Non-drawing portions of tnoodle-lib's scrambles/Puzzle.java.
-//! SVG and colour schemes belong in a future drawing module.
+//! Port of tnoodle-lib's scrambles/Puzzle.java (generation and drawing API).
 mod algorithm;
 mod solver;
-use crate::rng::{JavaRandom, Sha1Prng};
+use crate::{
+    java::JavaHashMap,
+    rng::{JavaRandom, Sha1Prng},
+    svglite::{Color, Dimension, Element, Svg},
+};
 pub use algorithm::{split_algorithm, AlgorithmBuilder, IndexAndMove, MergingMode};
 pub use solver::solve_in;
 use std::{collections::HashSet, fmt, hash::Hash};
@@ -20,6 +23,10 @@ pub enum Error {
     NotYetPorted(String),
     EntropyUnavailable,
     ClockUnavailable,
+    /// The puzzle has no SVG drawing yet (phase 14b).
+    NotYetDrawable(String),
+    /// `parseColorScheme` input rejected (Java returns `null`).
+    InvalidColorScheme(String),
 }
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -41,6 +48,8 @@ impl fmt::Display for Error {
                 "No wall clock: install one with tnoodle::host::set_millis_clock \
                  or use deterministic mode"
             ),
+            Self::NotYetDrawable(k) => write!(f, "Puzzle {k} is not yet drawable"),
+            Self::InvalidColorScheme(m) => write!(f, "Invalid color scheme: {m}"),
         }
     }
 }
@@ -214,6 +223,19 @@ pub fn choose<T>(r: &mut dyn JavaRandom, items: impl IntoIterator<Item = T>) -> 
     chosen
 }
 
+/// Face name -> colour, a `java.util.HashMap<String, Color>` (iteration order
+/// is Java's).
+pub type ColorScheme = JavaHashMap<Color>;
+
+/// `scheme.split(",")`: Java drops trailing empty strings.
+fn java_split_comma(s: &str) -> Vec<&str> {
+    let mut parts: Vec<&str> = s.split(',').collect();
+    while parts.last() == Some(&"") {
+        parts.pop();
+    }
+    parts
+}
+
 /// Typed puzzle interface. Use `DynPuzzle` when erasing the associated state.
 pub trait Puzzle {
     type State: PuzzleState;
@@ -255,6 +277,100 @@ pub trait Puzzle {
             }
         }
         Ok(ab.get_state_and_generator())
+    }
+    /// `getDefaultColorScheme()`: a *new* map. Puzzles without a drawing yet
+    /// return [`Error::NotYetDrawable`] from this and the other drawing hooks.
+    fn default_color_scheme(&self) -> Result<ColorScheme, Error> {
+        Err(Error::NotYetDrawable(self.short_name().into()))
+    }
+    /// `getPreferredSize()`.
+    fn preferred_size(&self) -> Result<Dimension, Error> {
+        Err(Error::NotYetDrawable(self.short_name().into()))
+    }
+    /// `PuzzleState.drawScramble(colorScheme)`; `scheme` holds every face.
+    fn draw_state(&self, _state: &Self::State, _scheme: &ColorScheme) -> Result<Svg, Error> {
+        Err(Error::NotYetDrawable(self.short_name().into()))
+    }
+    /// `getFaceNames()`: the default scheme's faces, sorted.
+    fn face_names(&self) -> Result<Vec<String>, Error> {
+        let mut names: Vec<String> = self
+            .default_color_scheme()?
+            .keys()
+            .map(str::to_owned)
+            .collect();
+        names.sort();
+        Ok(names)
+    }
+    /// `parseColorScheme(scheme)`: comma-separated hex colours, or one
+    /// character per face when the string has no comma after index 0, in
+    /// [`Puzzle::face_names`] order. Empty = defaults. Java's `null` results
+    /// become [`Error::InvalidColorScheme`].
+    fn parse_color_scheme(&self, scheme: &str) -> Result<ColorScheme, Error> {
+        let mut color_scheme = self.default_color_scheme()?;
+        if scheme.is_empty() {
+            return Ok(color_scheme);
+        }
+        let faces = self.face_names()?;
+        let (colors, count): (Vec<String>, usize) = if scheme.find(',').is_some_and(|i| i > 0) {
+            let parts: Vec<String> = java_split_comma(scheme)
+                .into_iter()
+                .map(str::to_owned)
+                .collect();
+            let n = parts.len();
+            (parts, n)
+        } else {
+            // toCharArray: one entry per UTF-16 unit. A non-BMP char is never
+            // a valid colour, so splitting by char gives the same outcome.
+            (
+                scheme.chars().map(String::from).collect(),
+                scheme.encode_utf16().count(),
+            )
+        };
+        if count != faces.len() {
+            return Err(Error::InvalidColorScheme(format!(
+                "expected {} colors, got {count}",
+                faces.len()
+            )));
+        }
+        for (face, c) in faces.iter().zip(&colors) {
+            let color = Color::from_hex(c).map_err(|e| Error::InvalidColorScheme(e.to_string()))?;
+            color_scheme.put(face.clone(), color);
+        }
+        Ok(color_scheme)
+    }
+    /// `getPreferredSize(maxWidth, maxHeight)`; 0 = unconstrained.
+    fn preferred_size_within(&self, max_width: i32, max_height: i32) -> Result<Dimension, Error> {
+        let preferred = self.preferred_size()?;
+        if max_width == 0 && max_height == 0 {
+            return Ok(preferred);
+        }
+        let (mut max_width, mut max_height) = (max_width, max_height);
+        if max_width == 0 {
+            max_width = i32::MAX;
+        } else if max_height == 0 {
+            max_height = i32::MAX;
+        }
+        let ratio = 1.0 * preferred.width as f64 / preferred.height as f64;
+        // (int) Math.min(int, double): Java's cast saturates like Rust's `as`.
+        let width = (max_width as f64).min((max_height as f64 * ratio).ceil()) as i32;
+        let height = (max_height as f64).min((max_width as f64 / ratio).ceil()) as i32;
+        Ok(Dimension::new(width, height))
+    }
+    /// `drawScramble(scramble, colorScheme)`: `scheme` entries override the
+    /// defaults (`None` = Java `null` = defaults only). The drawing's children
+    /// are moved into a group translated by (0.5, 0.5), as upstream does.
+    fn draw_scramble(&self, scramble: &str, scheme: Option<&ColorScheme>) -> Result<Svg, Error> {
+        let mut color_scheme = self.default_color_scheme()?;
+        if let Some(overrides) = scheme {
+            color_scheme.put_all(overrides);
+        }
+        let state = self.solved_state().apply_algorithm(scramble)?;
+        let mut svg = self.draw_state(&state, &color_scheme)?;
+        let mut g = Element::group();
+        g.children_mut().append(svg.children_mut());
+        g.translate(0.5, 0.5);
+        svg.append_child(g);
+        Ok(svg)
     }
     fn generate_wca_scramble(
         &self,
@@ -314,6 +430,23 @@ pub trait DynPuzzle {
             &ScrambleOptions::default(),
         )
     }
+    /// See [`Puzzle::default_color_scheme`].
+    fn default_color_scheme(&self) -> Result<ColorScheme, Error>;
+    /// See [`Puzzle::face_names`].
+    fn face_names(&self) -> Result<Vec<String>, Error>;
+    /// See [`Puzzle::parse_color_scheme`].
+    fn parse_color_scheme(&self, scheme: &str) -> Result<ColorScheme, Error>;
+    /// See [`Puzzle::preferred_size`].
+    fn preferred_size(&self) -> Result<Dimension, Error>;
+    /// See [`Puzzle::preferred_size_within`].
+    fn preferred_size_within(&self, max_width: i32, max_height: i32) -> Result<Dimension, Error>;
+    /// See [`Puzzle::draw_scramble`].
+    fn draw_scramble(&self, scramble: &str, scheme: Option<&ColorScheme>) -> Result<Svg, Error>;
+    /// `drawScramble(scramble, null).toString()`: the SVG text with the
+    /// default colour scheme, byte-identical to TNoodle.
+    fn draw_scramble_svg(&self, scramble: &str) -> Result<String, Error> {
+        Ok(self.draw_scramble(scramble, None)?.to_string())
+    }
 }
 impl<P: Puzzle> DynPuzzle for P {
     fn short_name(&self) -> &str {
@@ -328,5 +461,23 @@ impl<P: Puzzle> DynPuzzle for P {
         opts: &ScrambleOptions,
     ) -> Result<String, Error> {
         Puzzle::generate_wca_scramble(self, r, opts)
+    }
+    fn default_color_scheme(&self) -> Result<ColorScheme, Error> {
+        Puzzle::default_color_scheme(self)
+    }
+    fn face_names(&self) -> Result<Vec<String>, Error> {
+        Puzzle::face_names(self)
+    }
+    fn parse_color_scheme(&self, scheme: &str) -> Result<ColorScheme, Error> {
+        Puzzle::parse_color_scheme(self, scheme)
+    }
+    fn preferred_size(&self) -> Result<Dimension, Error> {
+        Puzzle::preferred_size(self)
+    }
+    fn preferred_size_within(&self, max_width: i32, max_height: i32) -> Result<Dimension, Error> {
+        Puzzle::preferred_size_within(self, max_width, max_height)
+    }
+    fn draw_scramble(&self, scramble: &str, scheme: Option<&ColorScheme>) -> Result<Svg, Error> {
+        Puzzle::draw_scramble(self, scramble, scheme)
     }
 }

@@ -33,6 +33,7 @@ impl Puzzle for ThreeByThreeCubeFewestMovesPuzzle {
     fn solved_state(&self) -> CubeState {
         CubeState::solved(3)
     }
+    crate::puzzle::cube::cube_drawing!();
     fn solve_in(&self, state: &CubeState, n: i32) -> Result<Option<String>, Error> {
         ThreeByThreeCubePuzzle.solve_in(state, n)
     }
